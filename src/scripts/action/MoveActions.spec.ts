@@ -10,7 +10,6 @@ describe('action/MoveActions', () => {
 		};
 		expect(actions.moveForward()).toEqual(expectedAction);
 	});
-
 	it('should create an action to move backward', () => {});
 	it('should create an action to rotate left', () => {});
 	it('should create an action to rotate right', () => {});
