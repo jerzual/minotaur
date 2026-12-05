@@ -1,71 +1,84 @@
 import Room from './Room';
-import Tile from './Tile';
+import { Prop, Tile, TileKind } from './Tile';
+
+const KIND_CHARS: Record<TileKind, string> = {
+	[TileKind.Rock]: ' ',
+	[TileKind.Floor]: '.',
+	[TileKind.Wall]: '#',
+	[TileKind.Door]: '+',
+	[TileKind.Pit]: '_',
+	[TileKind.Stairs]: 's',
+	[TileKind.Bridge]: '=',
+	[TileKind.Pillar]: 'O',
+};
+
+export const PROP_CHARS: Record<Prop, string> = {
+	[Prop.Torch]: 't',
+	[Prop.Barrel]: 'b',
+	[Prop.Crate]: 'c',
+	[Prop.Chest]: 'C',
+	[Prop.Brazier]: 'B',
+	[Prop.Spikes]: 'x',
+	[Prop.Rubble]: 'r',
+};
+
+const STAIR_CHARS = { N: '^', E: '>', S: 'v', W: '<' } as const;
 
 /**
- * A Level contains a set of rooms, the tiles array, logic for entering and leaving.
+ * A Level holds the tile grid (row-major: index = y * width + x) and its rooms.
  */
 class Level {
 	public seed: string;
 	public index = 0;
-	/** column-major: tiles[x][y] */
-	public tiles: Tile[][] = [];
+	public width: number;
+	public height: number;
+	public tiles: Tile[];
 	public rooms: Room[] = [];
-	public width = 0;
-	public height = 0;
 
-	constructor(opts: { seed: string }) {
+	constructor(opts: { seed: string; width: number; height: number }) {
 		this.seed = opts.seed;
+		this.width = opts.width;
+		this.height = opts.height;
+		this.tiles = Array.from({ length: this.width * this.height }, () => ({
+			kind: TileKind.Rock,
+			height: 0,
+			props: [],
+		}));
+	}
+
+	inBounds(x: number, y: number): boolean {
+		return x >= 0 && x < this.width && y >= 0 && y < this.height;
+	}
+
+	get(x: number, y: number): Tile | undefined {
+		return this.inBounds(x, y) ? this.tiles[y * this.width + x] : undefined;
+	}
+
+	set(x: number, y: number, tile: Tile) {
+		this.tiles[y * this.width + x] = tile;
 	}
 
 	/**
-	 * Fill the level with empty tiles.
+	 * One character per tile, same legend as room templates.
+	 * Raised floors are `:`, stairs show their uphill arrow; a prop replaces the tile character.
 	 */
-	initialize(width: number, height: number) {
-		this.width = width;
-		this.height = height;
-
-		this.tiles = [];
-		for (let x = 0; x < this.width; x++) {
-			this.tiles[x] = [];
-			for (let y = 0; y < this.height; y++) {
-				this.tiles[x][y] = new Tile({ x, y });
-			}
-		}
-	}
-
-	getTileAt(x: number, y: number): Tile | undefined {
-		if (x >= 0 && x < this.width && y >= 0 && y < this.height) {
-			return this.tiles[x][y];
-		}
-		return undefined;
-	}
-
-	/**
-	 * Grid for EasyStar (row-major: grid[y][x]): 1 where a corridor can be dug
-	 * (outside rooms, or through a door), 0 otherwise.
-	 */
-	toDiggableGrid(): number[][] {
-		const grid: number[][] = [];
-		for (let y = 0; y < this.height; y++) {
-			grid[y] = [];
-			for (let x = 0; x < this.width; x++) {
-				const tile = this.tiles[x][y];
-				grid[y][x] = !tile.isPlaced || tile.isDoor ? 1 : 0;
-			}
-		}
-		return grid;
-	}
-
-	/** One character per tile: `#` rock, `.` floor, `W` wall, `D` door. */
 	toAscii(): string {
 		const rows: string[] = [];
 		for (let y = 0; y < this.height; y++) {
 			let row = '';
 			for (let x = 0; x < this.width; x++) {
-				const tile = this.tiles[x][y];
-				row += tile.isDoor ? 'D' : tile.isWall ? 'W' : tile.isBlock ? '#' : '.';
+				const tile = this.get(x, y)!;
+				if (tile.props.length) {
+					row += PROP_CHARS[tile.props[0]];
+				} else if (tile.kind === TileKind.Stairs) {
+					row += STAIR_CHARS[tile.facing!];
+				} else if (tile.kind === TileKind.Floor && tile.height > 0) {
+					row += ':';
+				} else {
+					row += KIND_CHARS[tile.kind];
+				}
 			}
-			rows.push(row);
+			rows.push(row.trimEnd());
 		}
 		return rows.join('\n');
 	}

@@ -3,19 +3,21 @@
 Goal: render seeded, procedurally generated roguelike levels as **isometric ink-pen dioramas**:
 black linework, stippling, grey wash on white paper, with red as the only accent.
 
+Follow-up: [UI_PLAN.md](UI_PLAN.md) restyles the interface to match, once this plan is done.
+
 Stack decisions:
 
 - **R3F** (`@react-three/fiber` v9) owns the canvas and the scene graph. React already runs the UI.
 - **TSL from day one**: `WebGPURenderer` (`three/webgpu`) plus node materials and a `RenderPipeline` (`three/tsl`).
   The renderer falls back to its WebGL2 backend automatically when WebGPU is missing, so mobile still works.
   Note: in r187 `PostProcessing` is deprecated. Use `RenderPipeline`.
-- **leva** for live tuning. `dat.gui` gets removed.
+- **leva** for live tuning.
 
 ---
 
 ## 1. Visual target as rendering rules
 
-| Trait in the references                                       | Implementation                                                              |
+| Trait of the target style                                     | Implementation                                                              |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | True isometric, no perspective                                | `OrthographicCamera`, yaw 45°, pitch ≈35.26°, pan snapped to whole pixels   |
 | Rooms as floating slabs: thick stone base, uneven rock bottom | Mesher pushes islands down by a set depth and adds noise to the bottom ring |
@@ -30,17 +32,14 @@ Stack decisions:
 
 ## 2. Current state (gap analysis)
 
-- `three`, `@react-three/fiber` and `leva` are installed, but **nothing imports them**.
-  The only renderer is `src/scripts/world/Renderer.ts`, a 2D canvas debug view.
-- The React views are stubs. `src/index.ts` boots vanilla DOM through `Minotaur.ts`.
-- The level model is a flat `Tile[][]` with `isBlock/isWall/isDoor` flags. It has no height, tile kind or props.
-- Generator bugs:
-  - `LevelBuilder.connectDoors`: EasyStar is async unless `enableSync()` is called,
-    so corridors are carved **after** `build()` returns.
-  - `placeDoors`: `new Door()` loses `isPlaced`. Doors can also land on corners.
-  - `createRooms`: the loop condition calls `rng.random()` on every check.
-  - `Minotaur`: `initialize()` runs twice (constructor and `index.ts`), so every listener is doubled.
-  - Indexing is mixed: `tiles[x][y]` vs `grid[y][x]`.
+- React root (`src/main.tsx` → `App`) with an R3F `<Canvas>` (`render/Scene.tsx`) running `WebGPURenderer`
+  (WebGL2 fallback verified), `flat` (no tone mapping), iso ortho camera and a TSL smoke-test cube.
+- Seed form (`ui/SeedForm.tsx`) and 2D debug maps per level (`ui/DebugMap.tsx` wrapping `world/Renderer.ts`).
+- Generator (`world/LevelBuilder.ts`): hand-authored room templates placed with the seeded RNG,
+  connected by a minimum spanning tree plus random loops, flat A* corridors.
+- Level model: row-major `Tile[]` of plain data (`kind`, `height`, `facing`, `props`, `roomId`), see `model/Tile.ts`.
+- Tests: template validation and reachability, generator properties over several seeds, ASCII snapshots.
+- `pnpm typecheck` is clean and runs in CI.
 
 ---
 
@@ -62,45 +61,36 @@ Stack decisions:
   />;
   ```
   Add a `ThreeElements` type augmentation so node materials are typed in JSX.
-- Retire the vanilla `Minotaur.ts` DOM wiring and move it into React (`Menu`, seed input).
-  Keep the 2D `Renderer` as the debug minimap in `Map.tsx`.
-- Fix the generator bugs above.
+- Retire the vanilla `Minotaur.ts` DOM wiring and move it into React (menu, seed input).
+  Keep the 2D `Renderer` as a debug minimap component.
+- Make the generator synchronous and deterministic (EasyStar `enableSync()`, doors keep `isPlaced`).
 - **Seed snapshot tests**: a known seed gives a known ASCII dump. Vitest/jsdom can't run WebGPU,
   so all generation and meshing must be pure, testable functions.
 
 ### Phase 1: Generator 2.0 (elevation and semantics)
 
-- New tile model:
+- Tile model (`model/Tile.ts`): plain data in a row-major array, `index = y * width + x`.
   ```ts
-  enum TileKind {
-  	Void,
-  	Floor,
-  	Wall,
-  	Pit,
-  	Stairs,
-  	Bridge,
-  	Pillar,
-  }
   interface Tile {
-  	x;
-  	y;
-  	kind: TileKind;
-  	height: number;
-  	facing?: Direction;
-  	props: PropId[];
-  	roomId?: number;
+  	kind: TileKind; // Rock, Floor, Wall, Door, Pit, Stairs, Bridge, Pillar
+  	height: number; // steps: room floor 0, raised 1, pit -1
+  	facing?: Direction; // uphill direction of stairs
+  	props: Prop[]; // Torch, Barrel, Crate, Chest, Brazier, Spikes, Rubble
+  	roomId?: number; // undefined for corridors and rock
   }
   ```
-- Each room gets a random base height. Corridors joining different heights get stairs.
-  Room templates are picked by RNG: sunken floor with bridges, central pillar or tower, raised dais, spike trap, cage pit.
-- Props placed with the seeded RNG by room template: doors with arches, wall torches (back walls only),
-  barrels, crates, chests, braziers, rubble.
-- Fog of war: unrevealed rooms aren't drawn at all, which produces the islands-on-paper look for free.
-- Consider `rot-js` (already installed) for the Digger/Uniform generators instead of hand-rolled placement.
+- **Hand-authored rooms** (`world/rooms/templates.ts`): ASCII layout plus a props overlay, legend in
+  `world/rooms/RoomTemplate.ts`. The parser rejects broken templates (open outline, door on a corner,
+  torch off the back walls). Templates may be transposed for variety: north and west swap, so back walls stay back.
+- Room floors are all at height 0. Height changes (raised floors, pits, stairs) happen inside templates only.
+- Door candidates (`+`) become doors only when a corridor uses them; the others stay walls.
+- Corridors: rooms are connected by a minimum spanning tree over room centers plus a few random loops.
+  A* corridors are flat and prefer reusing existing corridors. Rubble is scattered on corridors.
 
 ### Phase 2: Mesher (`render/LevelMesher.ts`, a pure function)
 
 - Level → one `BufferGeometry` per island (room or corridor). Emit only exposed faces.
+- Fog of war: unrevealed rooms aren't meshed at all, which produces the islands-on-paper look for free.
 - Vertex attributes read in TSL through `attribute('…')`:
   - `faceType`: top, side, inner wall or base
   - `tileUV`: 0–1 inside each tile, used for procedural flagstones and bricks
@@ -183,25 +173,8 @@ src/scripts/render/
   floating slabs, generic dungeon motifs (barrels, arched doors, chests, spiked logs). These are techniques and
   conventions, not ownable expression. The shaders and generator recreate them from scratch.
 - **Source** (avoid): the actual drawings by ways.unseen. Concretely:
-  - don't use the reference JPEG/WEBP files as textures, decals or training input for the renderer;
+  - don't use their images as textures, decals or training input for the renderer;
   - don't trace their linework into sprites or SVGs;
   - don't hard-code a 1:1 copy of a specific composition (for example, the exact tower-with-chest room layout).
-- **Repo hygiene (done)**: the reference images were removed from the repo and moved to a git-ignored
-  local `reference/` folder. The README credits ways.unseen and links to their posts, without redistributing their work.
-- Your own drawings are fine to use directly. The current PSDs don't contain any usable ones (see below).
-
-## 6. `src/images/tiles.psd` / `tiles2.psd`
-
-Neither file has dungeon tiles. Both are early pixel-art drafts.
-
-- **tiles.psd** (256×256, RGB, 11 layers: `Arrière-plan`, `Calque 1–3`, `contour`, `monstres`,
-  groups `Level-1` (empty), `skeleton`, `hero`). Front-view pixel sprites on black, all in the top-left
-  ~60×95 px: a skeleton (~10×29 px), a stick-figure hero (white shirt, purple trousers), a small character,
-  two dark spider/bat monsters with red eyes, a critter, and 8 coloured gem or slime blobs. No floors,
-  walls or doors, and no grid.
-- **tiles2.psd** (240×240, RGBA, 4 layers, 3 hidden or empty). A few 1-px grey broken lines,
-  probably a start at bricks. Essentially empty.
-
-**Verdict:** not usable as textures or sprites for the iso ink renderer (wrong projection, wrong style, colour).
-Keep them only as a list of creature ideas (skeleton, spider/bat, slimes, hero) to redraw in ink or
-model low-poly in Phase 5. They are your own files, so they stay in `src/images/`.
+- Credit ways.unseen and link to their posts (README); don't redistribute their images.
+- Your own drawings are fine to use directly.

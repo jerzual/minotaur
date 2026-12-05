@@ -4,8 +4,8 @@ import Dungeon from '../model/Dungeon';
 import Seed from '../model/Seed';
 import RNG from '../utils/rng';
 
-const MIN_DUNGEON_WIDTH = 32;
-const MIN_DUNGEON_HEIGHT = 24;
+const MIN_DUNGEON_WIDTH = 40;
+const MIN_DUNGEON_HEIGHT = 28;
 const LEVEL_COUNT = 3;
 
 class DungeonBuilder {

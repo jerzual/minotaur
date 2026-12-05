@@ -1,9 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import DungeonBuilder from './DungeonBuilder';
 import Seed from '../model/Seed';
+import { reachableFrom } from '../model/reachability';
+import { TileKind } from '../model/Tile';
+
+const SEEDS = [
+	'MINOTAUR',
+	'LABYRINT',
+	'ABCD1234',
+	'DAEDALUS',
+	'THESEUS1',
+	'ARIADNE2',
+];
 
 const build = (seed: string) =>
 	new DungeonBuilder(new Seed({ string: seed })).build();
+const levels = SEEDS.flatMap((seed) =>
+	build(seed).levels.map((level) => ({
+		label: `${seed} level ${level.index}`,
+		level,
+	})),
+);
 
 describe('world/DungeonBuilder', () => {
 	it('is deterministic for a given seed', () => {
@@ -18,26 +35,50 @@ describe('world/DungeonBuilder', () => {
 		);
 	});
 
-	it('digs corridors before build() returns', () => {
-		const level = build('MINOTAUR').levels[0];
-		const corridorTiles = level.tiles
-			.flat()
-			.filter((tile) => !tile.isPlaced && !tile.isBlock);
-		expect(corridorTiles.length).toBeGreaterThan(0);
-	});
+	describe.each(levels)('$label', ({ level }) => {
+		it('places several rooms', () => {
+			expect(level.rooms.length).toBeGreaterThanOrEqual(3);
+		});
 
-	it('keeps doors inside their room outline', () => {
-		for (const level of build('MINOTAUR').levels) {
+		it('connects every room', () => {
+			const start = level.rooms[0].doors[0];
+			const reachable = reachableFrom(
+				level.width,
+				level.height,
+				(x, y) => level.get(x, y)!,
+				start,
+			);
 			for (const room of level.rooms) {
+				expect(room.doors.length).toBeGreaterThan(0);
 				for (const door of room.doors) {
-					expect(door.isPlaced).toBe(true);
-					const onCorner =
-						(door.x === room.left || door.x === room.left + room.width - 1) &&
-						(door.y === room.top || door.y === room.top + room.height - 1);
-					expect(onCorner).toBe(false);
+					expect(reachable.has(door.y * level.width + door.x)).toBe(true);
 				}
 			}
-		}
+		});
+
+		it('only opens door candidates', () => {
+			for (const room of level.rooms) {
+				for (const candidate of room.doorCandidates) {
+					const opened = room.doors.some(
+						({ x, y }) => x === candidate.x && y === candidate.y,
+					);
+					expect(level.get(candidate.x, candidate.y)!.kind).toBe(
+						opened ? TileKind.Door : TileKind.Wall,
+					);
+				}
+			}
+		});
+
+		it('keeps corridors flat', () => {
+			level.tiles
+				.filter(
+					(tile) => tile.roomId === undefined && tile.kind !== TileKind.Rock,
+				)
+				.forEach((tile) => {
+					expect(tile.kind).toBe(TileKind.Floor);
+					expect(tile.height).toBe(0);
+				});
+		});
 	});
 
 	it.each(['MINOTAUR', 'LABYRINT', 'ABCD1234'])(
