@@ -1,7 +1,7 @@
 // rooms
 export const ROOM_NUMBER = 7;
-/** rock tiles between two rooms */
-export const GAP_BETWEEN_ROOMS = 1;
+/** rock tiles between two rooms: room halo + corridor lane + room halo */
+export const GAP_BETWEEN_ROOMS = 3;
 /** rock tiles between a room and the level border */
 export const LEVEL_MARGIN = 2;
 export const ROOM_ATTEMPTS = 480;

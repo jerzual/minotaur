@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import DungeonBuilder from './DungeonBuilder';
 import Seed from '../model/Seed';
+import Level from '../model/Level';
 import { reachableFrom } from '../model/reachability';
-import { TileKind } from '../model/Tile';
+import { DIRECTIONS, TileKind } from '../model/Tile';
 
 const SEEDS = [
 	'MINOTAUR',
@@ -21,6 +22,11 @@ const levels = SEEDS.flatMap((seed) =>
 		level,
 	})),
 );
+
+const isCorridor = (level: Level, x: number, y: number) => {
+	const tile = level.get(x, y);
+	return tile?.kind === TileKind.Floor && tile.roomId === undefined;
+};
 
 describe('world/DungeonBuilder', () => {
 	it('is deterministic for a given seed', () => {
@@ -78,6 +84,32 @@ describe('world/DungeonBuilder', () => {
 					expect(tile.kind).toBe(TileKind.Floor);
 					expect(tile.height).toBe(0);
 				});
+		});
+
+		it('keeps corridors one tile away from room walls, except at doors', () => {
+			const doorExits = new Set(
+				level.rooms.flatMap((room) =>
+					room.doors.map(({ x, y }) => {
+						const outward = Object.values(DIRECTIONS).find(
+							(dir) => level.get(x + dir.x, y + dir.y)?.roomId === undefined,
+						)!;
+						return `${x + outward.x},${y + outward.y}`;
+					}),
+				),
+			);
+			const hugging: string[] = [];
+			for (let y = 0; y < level.height; y++) {
+				for (let x = 0; x < level.width; x++) {
+					if (!isCorridor(level, x, y) || doorExits.has(`${x},${y}`)) continue;
+					for (let dy = -1; dy <= 1; dy++) {
+						for (let dx = -1; dx <= 1; dx++) {
+							if (level.get(x + dx, y + dy)?.roomId !== undefined)
+								hugging.push(`${x},${y}`);
+						}
+					}
+				}
+			}
+			expect(hugging).toEqual([]);
 		});
 	});
 

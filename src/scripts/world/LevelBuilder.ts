@@ -10,7 +10,7 @@ import {
 import Level from '../model/Level';
 import Room, { Point } from '../model/Room';
 import Seed from '../model/Seed';
-import { Prop, TileKind } from '../model/Tile';
+import { DIRECTIONS, Direction, Prop, TileKind } from '../model/Tile';
 import RNG from '../utils/rng';
 import { RoomTemplate, transposeTemplate } from './rooms/RoomTemplate';
 import { ROOM_TEMPLATES } from './rooms/templates';
@@ -20,15 +20,27 @@ enum Cell {
 	Blocked = 0,
 	Rock,
 	Corridor,
+	/** rock next to an existing corridor: discourages parallel corridors */
+	NearCorridor,
+	/** the tile right outside a connected door */
+	DoorExit,
 	/** the two doors being connected */
 	Endpoint,
+	/** rock right next to a room: only used when no clean path exists */
+	Halo,
 }
 
 const CELL_COSTS: Partial<Record<Cell, number>> = {
 	[Cell.Rock]: 2,
 	[Cell.Corridor]: 1,
+	[Cell.NearCorridor]: 6,
+	[Cell.DoorExit]: 1,
 	[Cell.Endpoint]: 1,
+	[Cell.Halo]: 30,
 };
+
+/** door candidate pairs tried per connection before falling back to hugging walls */
+const DOOR_PAIRS_TRIED = 4;
 
 const manhattan = (a: Point, b: Point) =>
 	Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -44,6 +56,8 @@ class LevelBuilder {
 	private width = 40;
 	private height = 28;
 	private level!: Level;
+	/** rock tiles adjacent (8-neighbourhood) to a room */
+	private halo: boolean[] = [];
 
 	constructor(seed: Seed) {
 		this.seed = seed;
@@ -136,6 +150,36 @@ class LevelBuilder {
 		});
 	}
 
+	computeHalo() {
+		const { width, height } = this.level;
+		this.halo = new Array(width * height).fill(false);
+		for (const room of this.level.rooms) {
+			for (let y = room.top - 1; y <= room.top + room.height; y++) {
+				for (let x = room.left - 1; x <= room.left + room.width; x++) {
+					if (
+						this.level.get(x, y)?.roomId === undefined &&
+						this.level.inBounds(x, y)
+					) {
+						this.halo[y * width + x] = true;
+					}
+				}
+			}
+		}
+	}
+
+	/** Which wall of its room a door sits on, i.e. the direction corridors leave from. */
+	doorSide(room: Room, door: Point): Direction {
+		if (door.y === room.top) return 'N';
+		if (door.y === room.top + room.height - 1) return 'S';
+		if (door.x === room.left) return 'W';
+		return 'E';
+	}
+
+	doorExit(room: Room, door: Point): Point {
+		const dir = DIRECTIONS[this.doorSide(room, door)];
+		return { x: door.x + dir.x, y: door.y + dir.y };
+	}
+
 	/** Minimum spanning tree over room centers, plus a few random loops. */
 	roomConnections(): [Room, Room][] {
 		const rooms = this.level.rooms;
@@ -176,14 +220,20 @@ class LevelBuilder {
 	}
 
 	connectRooms() {
+		this.computeHalo();
 		for (const [a, b] of this.roomConnections()) {
-			const [doorA, doorB] = a.doorCandidates
+			const pairs = a.doorCandidates
 				.flatMap((doorA) =>
 					b.doorCandidates.map((doorB) => [doorA, doorB] as const),
 				)
-				.sort((p, q) => manhattan(p[0], p[1]) - manhattan(q[0], q[1]))[0];
+				.sort((p, q) => manhattan(p[0], p[1]) - manhattan(q[0], q[1]));
 
-			const path = this.findPath(doorA, doorB);
+			const clean = pairs.slice(0, DOOR_PAIRS_TRIED);
+			const path =
+				clean
+					.map(([doorA, doorB]) => this.findPath(a, doorA, b, doorB, false))
+					.find(Boolean) ?? this.findPath(a, pairs[0][0], b, pairs[0][1], true);
+
 			if (path) {
 				this.digCorridor(path);
 				this.openDoor(a, path[0]);
@@ -192,23 +242,47 @@ class LevelBuilder {
 		}
 	}
 
-	findPath(doorA: Point, doorB: Point): Point[] | null {
+	findPath(
+		roomA: Room,
+		doorA: Point,
+		roomB: Room,
+		doorB: Point,
+		allowHalo: boolean,
+	): Point[] | null {
 		const { width, height } = this.level;
 		const grid: number[][] = [];
 		for (let y = 0; y < height; y++) {
 			grid[y] = [];
 			for (let x = 0; x < width; x++) {
 				const tile = this.level.get(x, y)!;
-				grid[y][x] =
-					tile.roomId !== undefined
-						? Cell.Blocked
-						: tile.kind === TileKind.Floor
-							? Cell.Corridor
-							: Cell.Rock;
+				let cell: Cell;
+				if (tile.roomId !== undefined) {
+					cell = Cell.Blocked;
+				} else if (tile.kind === TileKind.Floor) {
+					cell = Cell.Corridor;
+				} else if (this.halo[y * width + x]) {
+					cell = allowHalo ? Cell.Halo : Cell.Blocked;
+				} else if (this.isNextToCorridor(x, y)) {
+					cell = Cell.NearCorridor;
+				} else {
+					cell = Cell.Rock;
+				}
+				grid[y][x] = cell;
 			}
 		}
-		grid[doorA.y][doorA.x] = Cell.Endpoint;
-		grid[doorB.y][doorB.x] = Cell.Endpoint;
+		for (const [room, door] of [
+			[roomA, doorA],
+			[roomB, doorB],
+		] as const) {
+			grid[door.y][door.x] = Cell.Endpoint;
+			const exit = this.doorExit(room, door);
+			if (
+				this.level.inBounds(exit.x, exit.y) &&
+				grid[exit.y][exit.x] !== Cell.Corridor
+			) {
+				grid[exit.y][exit.x] = Cell.DoorExit;
+			}
+		}
 
 		const easystar = new EasyStar.js();
 		// synchronous: corridors must be dug before build() returns.
@@ -225,6 +299,13 @@ class LevelBuilder {
 		});
 		easystar.calculate();
 		return result;
+	}
+
+	isNextToCorridor(x: number, y: number) {
+		return Object.values(DIRECTIONS).some((dir) => {
+			const tile = this.level.get(x + dir.x, y + dir.y);
+			return tile?.kind === TileKind.Floor && tile.roomId === undefined;
+		});
 	}
 
 	digCorridor(path: Point[]) {
