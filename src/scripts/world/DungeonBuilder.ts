@@ -2,7 +2,6 @@ import LevelBuilder from './LevelBuilder';
 
 import Dungeon from '../model/Dungeon';
 import Seed from '../model/Seed';
-import Player from '../model/Player';
 import RNG from '../utils/rng';
 
 const MIN_DUNGEON_WIDTH = 32;
@@ -15,10 +14,6 @@ class DungeonBuilder {
 	constructor(seed: Seed) {
 		this.dungeon = new Dungeon();
 		this.rng = seed.rng;
-	}
-	generatePlayer() {
-		let player = new Player();
-		player.setPosition();
 	}
 	generateLevels(max = 7) {
 		for (let i = 1; i <= max; i++) {
@@ -34,7 +29,6 @@ class DungeonBuilder {
 	}
 	build() {
 		this.generateLevels(3);
-		this.generatePlayer();
 		return this.dungeon;
 	}
 }

@@ -4,10 +4,6 @@ import DungeonBuilder from './world/DungeonBuilder';
 import Renderer from './world/Renderer';
 import Level from './model/Level';
 
-//principal namespace
-const SDG = {
-	needsUpdate: true,
-};
 class Minotaur {
 	public canvas: HTMLCanvasElement;
 	public renderers: Renderer[];
@@ -17,11 +13,9 @@ class Minotaur {
 	public needsUpdate: any;
 
 	constructor(canvas: HTMLCanvasElement) {
-		//this.scene = new Scene();
-		//this.player = new Player();
 		this.canvas = canvas;
-		this.initialize();
 		this.renderers = [];
+		this.initialize();
 	}
 
 	//launch dungeon generation

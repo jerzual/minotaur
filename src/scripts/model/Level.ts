@@ -1,4 +1,3 @@
-import { MIN_DUNGEON_SIZE } from '../Constants';
 import Room from './Room';
 import Tile from './Tile';
 
@@ -40,10 +39,6 @@ class Level {
 				});
 			}
 		}
-		var center = {
-			x: width / 2,
-			y: height / 2,
-		};
 	}
 
 	getTileAt(x: number, y: number) {
@@ -62,34 +57,13 @@ class Level {
 			for (let x = 0; x < this.width; x++) {
 				let walkable = 0;
 				let tile = this.tiles[x][y];
-				/*
-                 if(tile.isPlaced) {
-                 walkable = 0;
-                 }*/
 				if (!tile.isPlaced || tile.isDoor) {
 					walkable = 1;
 				}
 				grid[y][x] = walkable;
 			}
 		}
-		//debug draw the collisionGrid on a canvas.
-		/*
-         let gridCanvas =  document.createElement("canvas");
-         gridCanvas.width = this.width;
-         gridCanvas.height = this.height;
-         let gridCtx = gridCanvas.getContext('2d');
-         for (let y = 0; y < this.height; y++) {
-         for (let x = 0; x < this.width; x++) {
-         gridCtx.fillStyle = grid[y][x] >0 ? 'black':'white';
-         gridCtx.fillRect(x,y,1,1);
-         }
-         } document.body.appendChild(gridCanvas);
-         */
 		return grid;
-	}
-
-	toWalkableGrid() {
-		//TODO
 	}
 }
 

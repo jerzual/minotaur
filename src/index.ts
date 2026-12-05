@@ -1,9 +1,6 @@
 import Minotaur from './scripts/Minotaur';
-import style from './styles/index.scss';
+import './styles/index.scss';
 
-document.addEventListener('DOMContentLoaded', (e) => {
-	const minotaur = new Minotaur(
-		document.getElementById('minotaur') as HTMLCanvasElement,
-	);
-	minotaur.initialize();
+document.addEventListener('DOMContentLoaded', () => {
+	new Minotaur(document.getElementById('minotaur') as HTMLCanvasElement);
 });
