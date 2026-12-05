@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         run: pnpx oxfmt --check .
 
+      - name: Typecheck
+        run: pnpm run typecheck
+
       - name: Test
         run: pnpm run test
 
