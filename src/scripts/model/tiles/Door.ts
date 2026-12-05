@@ -1,14 +1,13 @@
 import Tile from '../Tile';
 
 class Door extends Tile {
-	public isWall: any;
-	public isDoor: any;
 	/** Marker for algorithm to say door is visited */
-	public isConnected: boolean;
-	constructor(options: Partial<Tile>) {
-		super(options);
+	public isConnected = false;
+
+	constructor(options: { x: number; y: number }) {
+		// a door is part of its room's outline
+		super({ ...options, isPlaced: true });
 		this.isBlock = false;
-		this.isWall = false;
 		this.isDoor = true;
 	}
 }

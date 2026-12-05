@@ -4,20 +4,18 @@
 export default class Tile {
 	public x: number;
 	public y: number;
-	/** color */
-	public c?: string;
-	public isBlock?: boolean;
-	public isPlaced?: boolean;
+	/** not dug: solid rock */
+	public isBlock: boolean;
+	/** belongs to a room */
+	public isPlaced: boolean;
+	public isWall = false;
+	public isDoor = false;
 
-	public isWall?: boolean;
-
-	public isDoor?: boolean;
-
-	constructor(options: Partial<Tile>) {
+	constructor(options: { x: number; y: number; isPlaced?: boolean }) {
 		this.x = options.x;
 		this.y = options.y;
 		this.isBlock = true;
-		this.isPlaced = options.isPlaced || false;
+		this.isPlaced = options.isPlaced ?? false;
 	}
 	toString() {
 		return `(${this.x},${this.y})`;

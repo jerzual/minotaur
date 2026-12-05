@@ -141,7 +141,7 @@ export class RNG {
 	 * @param {number} m
 	 *
 	 */
-	random(n: number = null, m?: number) {
+	random(n: number | null = null, m?: number) {
 		if (n == null) {
 			return this.uniform();
 		} else if (m == null) {

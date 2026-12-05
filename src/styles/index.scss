@@ -12,49 +12,33 @@ body {
 	color: $mainColor;
 }
 
-.view {
-	position: absolute;
-	width: 100%;
-	height: 100%;
-	text-align: center;
-}
-
-#main-menu {
-	z-index: 4;
-}
-
-#map {
-	position: relative;
-
-	#canvasView {
-		margin: 4em auto 0 auto;
-	}
+// R3F canvas fills the viewport behind the UI.
+.scene {
+	position: fixed !important;
+	inset: 0;
 }
 
 #seed-input {
 	position: fixed;
-	padding: 0;
-	margin-top: 1rem;
+	top: 1rem;
 	left: 50%;
-	margin-left: calc(-1 * $inputSize / 2);
+	transform: translateX(-50%);
 	width: $inputSize;
+	display: flex;
+	gap: 0.25rem;
 	font-weight: bold;
 
 	label {
-		text-indent: -9001px;
-		display: inline-block;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	input {
-		width: 100%;
-		position: absolute;
-		right: 0;
-	}
-
-	button {
-		position: absolute;
-		right: 0;
-		top: 0;
+		flex: 1;
+		min-width: 0;
 	}
 
 	input,
@@ -83,7 +67,6 @@ body {
 		box-shadow: inset 0px 0px 2px 0px rgba($mainColor, 20%);
 
 		&#reload {
-			right: 0;
 			padding: 0.25rem 0.5rem;
 		}
 
@@ -119,5 +102,16 @@ body {
 }
 
 .map-container {
-	display: grid;
+	position: fixed;
+	left: 1rem;
+	bottom: 1rem;
+	display: flex;
+	gap: 0.5rem;
+	align-items: flex-end;
+
+	canvas {
+		width: 12rem;
+		height: auto;
+		image-rendering: pixelated;
+	}
 }

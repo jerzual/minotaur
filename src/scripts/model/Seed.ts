@@ -7,10 +7,10 @@ export const SEED_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
  * Encapsulate a seed string and a RandomNumberGenerator
  */
 export class Seed {
-	public string: any;
+	public string: string;
 	public rng: RNG;
 
-	constructor(seed?: any) {
+	constructor(seed?: { string: string }) {
 		this.string = seed ? seed.string : Seed.randomString();
 		this.rng = new RNG(this.string);
 	}

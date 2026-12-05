@@ -1,9 +1,6 @@
-class Dungeon {
-	public levels: any;
+import Level from './Level';
 
-	constructor(options?: Partial<Dungeon>) {
-		Object.assign(this, options);
-		this.levels = [];
-	}
+class Dungeon {
+	public levels: Level[] = [];
 }
 export default Dungeon;

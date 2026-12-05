@@ -1,16 +1,16 @@
 import { GRID_WIDTH, TILE_SIZE } from '../Constants';
 import Level from '../model/Level';
 import Tile from '../model/Tile';
-//Canvas Renderer
+/** 2D canvas top-down debug view of a level. */
 class Renderer {
 	public level: Level;
 	public colors: { [key: string]: string };
 	public canvas: HTMLCanvasElement;
 	public context: CanvasRenderingContext2D;
-	public gridEnabled: any;
+	public gridEnabled = false;
 
-	constructor(options: { dungeon: any; canvas?: HTMLCanvasElement }) {
-		this.level = options.dungeon;
+	constructor(options: { level: Level; canvas: HTMLCanvasElement }) {
+		this.level = options.level;
 		this.colors = {
 			orange: 'rgb(170,108,57)',
 			EMPTY_TILE: 'rgb(138,138,138)',
@@ -19,8 +19,11 @@ class Renderer {
 			grid: 'rgb(0,0,0)',
 		};
 		this.canvas = options.canvas;
-		this.context = this.canvas.getContext('2d');
-		this.gridEnabled = false;
+		const context = this.canvas.getContext('2d');
+		if (!context) {
+			throw new Error('2D canvas context not available');
+		}
+		this.context = context;
 		this.resizeHandler();
 	}
 
@@ -35,9 +38,7 @@ class Renderer {
 		this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
 	}
 	draw() {
-		var context = this.context;
-		//clean frame
-		context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+		this.clearCanvas();
 		//draw dungeon level
 		this.level.tiles.forEach((line) => {
 			line.forEach((tile) => {
@@ -49,7 +50,7 @@ class Renderer {
 		}
 	}
 	drawRectangle(x: number, y: number, color: string) {
-		var context = this.context;
+		const context = this.context;
 		context.beginPath();
 		context.fillStyle = color;
 		context.fillRect(
@@ -77,7 +78,7 @@ class Renderer {
 		this.drawRectangle(tile.x, tile.y, color);
 	}
 	drawGrid() {
-		var context = this.context;
+		const context = this.context;
 		context.strokeStyle = this.colors.grid;
 		context.lineWidth = GRID_WIDTH;
 
@@ -85,15 +86,13 @@ class Renderer {
 		context.strokeStyle = this.colors.grid;
 		for (let i = 1; i <= this.level.width; i++) {
 			//draw vertical lines at x positions
-			let realX = i * this.getTileSize();
-			//console.log(`realX : ${realX}`);
+			const realX = i * this.getTileSize();
 			context.moveTo(realX, 0);
 			context.lineTo(realX, this.level.height * this.getTileSize());
 		}
 		for (let j = 1; j <= this.level.height; j++) {
 			//draw horizontal lines.
-			let realY = j * this.getTileSize();
-			//console.log(`realY : ${realY}`);
+			const realY = j * this.getTileSize();
 			context.moveTo(0, realY);
 			context.lineTo(this.level.width * this.getTileSize(), realY);
 		}
