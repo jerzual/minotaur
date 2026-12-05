@@ -25,9 +25,7 @@ Here is what I was playing with this project :
 
 ## Graphics
 
-I really love how the hand-drawn look from [ways.unseen](https://linktr.ee/ways.unseen) looks, and I'll try to get something similar.
-
-See these for inspiration :
+The visual style is inspired by the isometric ink dungeon drawings of [ways.unseen](https://linktr.ee/ways.unseen). Go look at their work:
 
 - <https://www.threads.net/@ways.unseen/post/C8R69AWN6_b>
 - <https://www.threads.net/@ways.unseen/post/DBD_KtzN6KF>
