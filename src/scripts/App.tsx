@@ -11,22 +11,30 @@ function generate(seedString: string): Dungeon {
 }
 
 export default function App() {
-	const [dungeon, setDungeon] = useState<Dungeon | null>(null);
+	const [initialSeed] = useState(Seed.randomString);
+	const [dungeon, setDungeon] = useState(() => generate(initialSeed));
+	const [levelIndex, setLevelIndex] = useState(0);
 
 	return (
 		<>
-			<Scene />
+			<Scene level={dungeon.levels[levelIndex]} />
 			<SeedForm
-				initialSeed={Seed.randomString()}
-				onGenerate={(seed) => setDungeon(generate(seed))}
+				initialSeed={initialSeed}
+				onGenerate={(seed) => {
+					setDungeon(generate(seed));
+					setLevelIndex(0);
+				}}
 			/>
-			{dungeon && (
-				<div className="map-container">
-					{dungeon.levels.map((level) => (
-						<DebugMap key={`${level.seed}-${level.index}`} level={level} />
-					))}
-				</div>
-			)}
+			<div className="map-container">
+				{dungeon.levels.map((level, index) => (
+					<DebugMap
+						key={`${level.seed}-${level.index}`}
+						level={level}
+						selected={index === levelIndex}
+						onSelect={() => setLevelIndex(index)}
+					/>
+				))}
+			</div>
 		</>
 	);
 }

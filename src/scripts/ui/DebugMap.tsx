@@ -2,8 +2,14 @@ import { useEffect, useRef } from 'react';
 import Level from '../model/Level';
 import Renderer from '../world/Renderer';
 
-/** 2D top-down view of a level, for debugging the generator. */
-export default function DebugMap({ level }: { level: Level }) {
+interface DebugMapProps {
+	level: Level;
+	selected: boolean;
+	onSelect: () => void;
+}
+
+/** 2D top-down view of a level, for debugging the generator. Click to show it in 3D. */
+export default function DebugMap({ level, selected, onSelect }: DebugMapProps) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -12,5 +18,15 @@ export default function DebugMap({ level }: { level: Level }) {
 		}
 	}, [level]);
 
-	return <canvas ref={canvas} title={`level ${level.index}`} />;
+	return (
+		<button
+			type="button"
+			className="debug-map"
+			aria-pressed={selected}
+			title={`show level ${level.index}`}
+			onClick={onSelect}
+		>
+			<canvas ref={canvas} />
+		</button>
+	);
 }

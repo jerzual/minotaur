@@ -109,7 +109,19 @@ body {
 	gap: 0.5rem;
 	align-items: flex-end;
 
+	.debug-map {
+		padding: 0;
+		border: 2px solid transparent;
+		background: none;
+		cursor: pointer;
+
+		&[aria-pressed='true'] {
+			border-color: $mainColor;
+		}
+	}
+
 	canvas {
+		display: block;
 		width: 12rem;
 		height: auto;
 		image-rendering: pixelated;
