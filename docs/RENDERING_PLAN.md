@@ -19,9 +19,9 @@ Stack decisions:
 
 | Trait of the target style                                     | Implementation                                                              |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| True isometric, no perspective                                | `OrthographicCamera`, yaw 45°, pitch ≈35.26°, pan snapped to whole pixels   |
+| True isometric, no perspective                                | `OrthographicCamera`, yaw 45° + k·90°, pitch ≈35.26°, pan snapped to pixels |
 | Rooms as floating slabs: thick stone base, uneven rock bottom | Mesher pushes islands down by a set depth and adds noise to the bottom ring |
-| Cutaway: only the two back walls are drawn                    | Mesher leaves out walls facing the camera                                   |
+| Cutaway: walls between the camera and the player are lowered  | Render-time clip of the player's room walls facing the camera (Phase 6)     |
 | Heavy black outer silhouette, thin interior lines             | Post pass: silhouette edges dilated about 3×, interior edges about 1px      |
 | Uneven flagstones, brick courses, cracks                      | Procedural ink in the surface node material, varied by a per-tile hash      |
 | Stippling, denser in shadow                                   | Blue-noise threshold driven by tone, anchored to the world                  |
@@ -33,12 +33,21 @@ Stack decisions:
 ## 2. Current state (gap analysis)
 
 - React root (`src/main.tsx` → `App`) with an R3F `<Canvas>` (`render/Scene.tsx`) running `WebGPURenderer`
-  (WebGL2 fallback verified), `flat` (no tone mapping), iso ortho camera and a TSL smoke-test cube.
-- Seed form (`ui/SeedForm.tsx`) and 2D debug maps per level (`ui/DebugMap.tsx` wrapping `world/Renderer.ts`).
-- Generator (`world/LevelBuilder.ts`): hand-authored room templates placed with the seeded RNG,
-  connected by a minimum spanning tree plus random loops, flat A* corridors.
+  (WebGL2 fallback verified), `flat` (no tone mapping), iso ortho camera zoomed to fit the level.
+- Mesher (`render/LevelMesher.ts`, pure): one closed `BufferGeometry` per island (room or corridor run),
+  with `faceType`, `tileUV`, `tileHash`, `ao` and `objectId` attributes, independent of the view (all walls full height).
+- Surface material (`render/materials/inkSurface.ts`): tone as colour, plus `ink`, `id`, `accent` through its `mrtNode`.
+- Ink composite (`render/pipeline/inkPipeline.ts`): edges, silhouette, wobble, stipple, wash and paper (Milestone B).
+  leva `ink.*` tunes it live; `render.view` shows a single channel (tone, ink, edges, stipple, normal, id),
+  `render.zoom` inspects close up. Stipple uses blue noise generated in code (`render/textures/blueNoise.ts`).
+- Seed form (`ui/SeedForm.tsx`) and 2D debug maps per level (`ui/DebugMap.tsx` wrapping `world/Renderer.ts`);
+  clicking a map shows that level in 3D. A dungeon is generated on load.
+- Generator (`world/LevelBuilder.ts`): hand-authored room templates in any of 8 orientations, placed with the seeded RNG,
+  connected by a minimum spanning tree plus random loops, flat A* corridors kept one tile away from room walls.
 - Level model: row-major `Tile[]` of plain data (`kind`, `height`, `facing`, `props`, `roomId`), see `model/Tile.ts`.
-- Tests: template validation and reachability, generator properties over several seeds, ASCII snapshots.
+- Tests: template validation and reachability, generator properties over several seeds, ASCII snapshots,
+  mesher shells (closed and outward-facing, checked with the divergence-theorem volume), tile heights, AO, fog filter,
+  blue noise (permutation, determinism, no touching points at low density, even density per window).
 - `pnpm typecheck` is clean and runs in CI.
 
 ---
@@ -81,24 +90,31 @@ Stack decisions:
   ```
 - **Hand-authored rooms** (`world/rooms/templates.ts`): ASCII layout plus a props overlay, legend in
   `world/rooms/RoomTemplate.ts`. The parser rejects broken templates (open outline, door on a corner,
-  torch off the back walls). Templates may be transposed for variety: north and west swap, so back walls stay back.
+  torch off a wall or on a corner). Nothing in a template depends on the view, so each placement picks one of
+  the 8 orientations (4 quarter turns, mirrored or not); stairs turn with the room.
 - Room floors are all at height 0. Height changes (raised floors, pits, stairs) happen inside templates only.
 - Door candidates (`+`) become doors only when a corridor uses them; the others stay walls.
 - Corridors: rooms are connected by a minimum spanning tree over room centers plus a few random loops.
-  A* corridors are flat and prefer reusing existing corridors. Rubble is scattered on corridors.
+  A* corridors are flat, avoid the tiles next to room walls (except right outside a door),
+  prefer reusing existing corridors and avoid running alongside them. Rubble is scattered on corridors.
 
 ### Phase 2: Mesher (`render/LevelMesher.ts`, a pure function)
 
-- Level → one `BufferGeometry` per island (room or corridor). Emit only exposed faces.
-- Fog of war: unrevealed rooms aren't meshed at all, which produces the islands-on-paper look for free.
+- Level → one `BufferGeometry` per island (room, or 4-connected run of corridor). Emit only exposed faces.
+- Each tile is a stack of solid spans (floor column, bridge plank over the pit floor, door lintel); stairs are
+  `stairSteps` boxes. A vertical face is emitted where a span isn't covered by the neighbour's spans in the same island,
+  so every island is a closed shell. Sizes live in `DEFAULT_DIMENSIONS`.
+- Fog of war: `meshLevel(level, { isRevealed })` skips islands, which produces the islands-on-paper look for free.
 - Vertex attributes read in TSL through `attribute('…')`:
-  - `faceType`: top, side, inner wall or base
-  - `tileUV`: 0–1 inside each tile, used for procedural flagstones and bricks
+  - `faceType`: top, side, inner wall (wall faces above floor level) or base (`FaceType`)
+  - `tileUV`: 0–1 inside each tile on tops; on vertical faces u runs along the edge and v is world height,
+    so brick courses line up across tiles
   - `tileHash`: per-tile random value for variety
-  - `ao`: baked from neighbour occupancy (dark wall/floor joints with no SSAO)
-  - `objectId`: for edge detection between islands and props
-- Cutaway: only north and west walls for the default view. Rebuild on 90° camera rotation if that gets added.
-- Base: extrude down N units and wobble the bottom ring with noise.
+  - `ao`: baked from neighbour occupancy (voxel AO on tops, dark joint where a face rises from a floor)
+  - `objectId`: island id + 1 (0 is the background), for edge detection between islands and props
+- No cutaway in the mesher: every wall is full height and every door has a lintel, so the same geometry
+  serves all four view orientations. Lowering walls is done at render time (Phase 6).
+- Base: every column goes down to `baseDepth`, plus a seeded per-corner wobble.
 - **Milestone A:** grey toon-shaded dioramas under the iso camera.
 
 ### Phase 3: Surface node material (`render/materials/inkSurface.ts`)
@@ -117,23 +133,35 @@ scenePass.setMRT(
 );
 ```
 
-- Tone: `quantize(dot(N, L), 4) * ao * washNoise`. Tops are light, sides mid, pits dark.
-- Ink mask: jittered offset grid per tile from `tileUV`/`tileHash`, brick courses on `side`,
-  sparse cracks via `mx_noise_float` thresholds.
+- Tone, in display space (0 black, 1 paper) so the composite can threshold it directly:
+  4 bands of `dot(N, L)` × `ao` × low-frequency wash noise, darker below floor level. Tops light, sides mid, pits dark.
+- Ink mask, all lines antialiased with a constant pixel width (distance / `fwidth`):
+  - tops: flagstones, two rows of one or two stones per tile, shifted by `tileHash`, plus the tile outline;
+  - inner walls: running-bond bricks, courses on world height so they line up across tiles;
+  - slab sides: broken, noise-warped rock strata;
+  - sparse thin cracks on tops and walls (zero crossings of `mx_noise_float`, gated by a coarser noise).
+- Patterns fade out when their lines get closer than a few pixels (zoomed out), instead of turning to noise.
+- Pass MRT defaults (`ink`, `id`, `accent` = 0) cover meshes without their own `mrtNode`; `id` 0 is the background.
 
 ### Phase 4: Composite (`render/pipeline/inkPipeline.ts`, `RenderPipeline`)
 
-Built as a TSL `Fn` graph:
+Built as one TSL node graph over the MRT textures and the depth buffer. All sizes are CSS pixels × device pixel ratio;
+the "sheet" coordinate (screen pixels minus the projected world origin, snapped to whole pixels) anchors
+stipple, wobble and grid to the world.
 
-1. **Edges**: depth, normal and id breaks → 1px interior lines.
-2. **Silhouette**: where an object meets the background, dilated to about 3px. This is the signature heavy outline.
-3. **Wobble**: offset sample UVs with low-frequency noise. Optional ~8fps "boil" behind a leva toggle.
-4. **Stipple**: blue-noise texture compared against tone. Screen-space, offset by the projected world origin,
-   so dots stay locked to the world while panning. Cheap and stable because the camera is orthographic and doesn't rotate.
-5. **Wash**: blotch noise and edge darkening where tone changes (marker pooling).
-6. **Paper**: off-white, dot grid, grain. `final = min(paper * wash, ink)`, with the accent channel adding red.
+1. **Edges**: id, normal and depth breaks with the right and lower neighbours → 1-line-wide interior lines.
+2. **Silhouette**: 16 id samples on two rings; any sample on the other side of the island outline inks the pixel.
+   Default width 3.5px, straddling the outline. This is the signature heavy outline.
+3. **Wobble**: every scene sample is displaced by low-frequency noise on the sheet. `boil` re-seeds it ~8 times per second.
+4. **Stipple**: a world-locked grid of round dots; a cell is inked when its blue-noise rank is below darkness × density.
+   The 64×64 void-and-cluster texture is generated once at startup (~90 ms).
+   Cheap and stable because the camera is orthographic; rotation only happens in 90° steps (Phase 6).
+5. **Wash**: `mix(1, tone, wash)` × low-frequency blotches, darker where the tone jumps (marker pooling).
+6. **Paper**: off-white, dot grid on the background, per-pixel grain.
+   `final = mix(mix(paper × wash, ink, inkAmount), red, accent)`, inkAmount being the max of the ink mask, edges,
+   silhouette and stipple. Output skips the sRGB transform: every channel is already in display space.
 
-Run it from R3F with `useFrame((state) => pipeline.render(), 1)`, which takes over rendering.
+R3F hands over rendering through `useFrame(() => ink.render(), 1)`, which also updates the per-frame uniforms.
 
 - **Milestone B:** the generated level looks inked.
 
@@ -143,7 +171,26 @@ Run it from R3F with `useFrame((state) => pipeline.render(), 1)`, which takes ov
 - Player and monsters: simple silhouettes, readable at a small size.
 - Red only for health, blood and torch flames.
 
-### Phase 6: Polish
+### Phase 6: Rotating view and dynamic cutaway
+
+The view turns by 90° on player actions, so nothing below the renderer may assume which side is the back.
+
+- **Camera**: yaw = 45° + k·90°, k changed by player actions (keys, buttons, maybe auto-turn on entering a room),
+  short eased tween, pixel snapping restored once it settles. `IsoCamera` exposes the current orientation k.
+- **Cutaway at render time**, only for the room the player is in (other rooms keep full walls):
+  - uniforms: current room bounds and objectId, camera-facing directions (the two wall sides nearest the camera);
+  - in the surface material, wall fragments (`InnerWall`, wall tops) of that room on the camera-facing sides
+    above a stub height are discarded; corridors and other islands are untouched;
+  - cap the cut: draw back faces as flat ink/wash (or a cap pass) so lowered walls read as solid, not hollow;
+  - animate the stub height on room change and during rotation instead of popping.
+- **Props are view-agnostic**: the level only says which tile holds a prop. Wall-mounted props (torches) are placed
+  at render time on the wall face pointing into the room, and lowered/hidden with their wall when it's cut away.
+- **Stipple and wobble**: re-anchor per orientation and hide the switch during the tween (fade, or freeze the last frame),
+  so dots don't swim.
+- Tests: the mesher and the generator stay view-independent (geometry identical for any k); a pure helper computes
+  the camera-facing sides and cut walls for a given room and k.
+
+### Phase 7: Polish
 
 - Scale line width by `devicePixelRatio`. Check the WebGL2 fallback path and performance on mobile.
 - Visual regression: screenshots of fixed seeds through Chrome DevTools.
@@ -154,13 +201,13 @@ Run it from R3F with `useFrame((state) => pipeline.render(), 1)`, which takes ov
 
 ```
 src/scripts/render/
-  IsoCamera.tsx           ortho camera, pixel-snapped pan
+  IsoCamera.tsx           ortho camera, 90° rotation steps, pixel-snapped pan
+  cutaway.ts              camera-facing sides and cut walls for a room and orientation (pure)
   LevelMesher.ts          Level → geometries (pure, unit-tested)
   PropFactory.ts
   materials/inkSurface.ts TSL node material
   pipeline/inkPipeline.ts RenderPipeline + composite Fn
-  tsl/noise.ts            wobble/blotch helpers
-  textures/bluenoise.png
+  textures/blueNoise.ts   void-and-cluster blue noise (pure, unit-tested)
 ```
 
 ---
