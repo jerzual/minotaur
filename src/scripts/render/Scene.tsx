@@ -8,6 +8,7 @@ import { createInkSurfaceMaterial } from './materials/inkSurface';
 import {
 	createInkPipeline,
 	DEBUG_VIEWS,
+	DEFAULT_INK_SETTINGS,
 	type DebugView,
 } from './pipeline/inkPipeline';
 import { createRenderer } from './webgpu';
@@ -40,7 +41,17 @@ function InkPipeline() {
 	const scene = useThree((state) => state.scene);
 	const camera = useThree((state) => state.camera);
 	const { view } = useControls('render', {
-		view: { value: 'preview' as DebugView, options: [...DEBUG_VIEWS] },
+		view: { value: 'final' as DebugView, options: [...DEBUG_VIEWS] },
+	});
+	const d = DEFAULT_INK_SETTINGS;
+	const settings = useControls('ink', {
+		wash: { value: d.wash, min: 0, max: 1, step: 0.05 },
+		stipple: { value: d.stipple, min: 0, max: 1, step: 0.05 },
+		dotSize: { value: d.dotSize, min: 1, max: 8, step: 0.5 },
+		silhouette: { value: d.silhouette, min: 0, max: 8, step: 0.5 },
+		lineWidth: { value: d.lineWidth, min: 0.5, max: 3, step: 0.25 },
+		wobble: { value: d.wobble, min: 0, max: 4, step: 0.1 },
+		boil: d.boil,
 	});
 
 	const ink = useMemo(
@@ -49,9 +60,10 @@ function InkPipeline() {
 	);
 	useEffect(() => () => ink.dispose(), [ink]);
 	useEffect(() => ink.setView(view), [ink, view]);
+	useEffect(() => ink.setSettings(settings), [ink, settings]);
 
 	// priority > 0: R3F stops its own render call
-	useFrame(() => ink.pipeline.render(), 1);
+	useFrame(() => ink.render(), 1);
 	return null;
 }
 
