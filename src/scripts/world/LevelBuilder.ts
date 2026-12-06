@@ -12,7 +12,11 @@ import Room, { Point } from '../model/Room';
 import Seed from '../model/Seed';
 import { DIRECTIONS, Direction, Prop, TileKind } from '../model/Tile';
 import RNG from '../utils/rng';
-import { RoomTemplate, transposeTemplate } from './rooms/RoomTemplate';
+import {
+	ORIENTATIONS,
+	orientTemplate,
+	RoomTemplate,
+} from './rooms/RoomTemplate';
 import { ROOM_TEMPLATES } from './rooms/templates';
 
 /** EasyStar grid values. */
@@ -80,7 +84,7 @@ class LevelBuilder {
 		const template =
 			ROOM_TEMPLATES.find((candidate) => (roll -= candidate.weight) < 0) ??
 			ROOM_TEMPLATES[ROOM_TEMPLATES.length - 1];
-		return this.rng.uniform() < 0.5 ? transposeTemplate(template) : template;
+		return orientTemplate(template, this.rng.random(ORIENTATIONS));
 	}
 
 	createRooms(max = 6) {

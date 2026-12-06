@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { parseTemplate, RoomTemplate, transposeTemplate } from './RoomTemplate';
+import {
+	mirrorTemplate,
+	ORIENTATIONS,
+	orientTemplate,
+	parseTemplate,
+	RoomTemplate,
+	rotateTemplate,
+} from './RoomTemplate';
 import { ROOM_TEMPLATES } from './templates';
 import { reachableFrom } from '../../model/reachability';
 import { DIRECTIONS, Prop, TileKind } from '../../model/Tile';
@@ -13,24 +20,43 @@ function opened(template: RoomTemplate) {
 	return (x: number, y: number) => tiles[y * template.width + x];
 }
 
-const variants = ROOM_TEMPLATES.flatMap((template) => [
-	{ label: template.name, template },
-	{
-		label: `${template.name} (transposed)`,
-		template: transposeTemplate(template),
-	},
-]);
+const variants = ROOM_TEMPLATES.flatMap((template) =>
+	Array.from({ length: ORIENTATIONS }, (_, orientation) => ({
+		label: `${template.name} (orientation ${orientation})`,
+		template: orientTemplate(template, orientation),
+	})),
+);
+
+const facings = (template: RoomTemplate) =>
+	template.tiles
+		.filter((tile) => tile.kind === TileKind.Stairs)
+		.map((tile) => tile.facing);
 
 describe('world/rooms/RoomTemplate', () => {
-	it('rejects torches on front walls', () => {
+	it('accepts torches on any wall', () => {
+		expect(() =>
+			parseTemplate({
+				name: 'ok',
+				weight: 1,
+				layout: ['#+#', '#.#', '###'],
+				props: ['...', 't..', '.t.'],
+			}),
+		).not.toThrow();
+	});
+
+	it.each([
+		['on the floor', ['...', '.t.', '...']],
+		['on a corner', ['t..', '...', '...']],
+		['on a door candidate', ['.t.', '...', '...']],
+	])('rejects torches %s', (_, props) => {
 		expect(() =>
 			parseTemplate({
 				name: 'bad',
 				weight: 1,
 				layout: ['#+#', '#.#', '###'],
-				props: ['...', '...', '.t.'],
+				props,
 			}),
-		).toThrow(/back walls/);
+		).toThrow(/torches go on walls/);
 	});
 
 	it('rejects door candidates on corners', () => {
@@ -45,31 +71,38 @@ describe('world/rooms/RoomTemplate', () => {
 		).toThrow(/outline/);
 	});
 
-	it('transposing twice gives the original template', () => {
+	it('gives back the original after four turns or two mirrors', () => {
 		for (const template of ROOM_TEMPLATES) {
-			expect(transposeTemplate(transposeTemplate(template))).toEqual(template);
+			const turned = [1, 2, 3, 4].reduce(rotateTemplate, template);
+			expect(turned).toEqual(template);
+			expect(mirrorTemplate(mirrorTemplate(template))).toEqual(template);
 		}
 	});
 
-	it('swaps stair directions when transposing', () => {
+	it('turns stairs with the room', () => {
 		const dais = ROOM_TEMPLATES.find((template) => template.name === 'dais')!;
-		const facings = (template: RoomTemplate) =>
-			template.tiles
-				.filter((tile) => tile.kind === TileKind.Stairs)
-				.map((tile) => tile.facing);
-		expect(facings(dais)).toEqual(['N']);
-		expect(facings(transposeTemplate(dais))).toEqual(['W']);
+		expect(
+			Array.from({ length: ORIENTATIONS }, (_, orientation) =>
+				facings(orientTemplate(dais, orientation)),
+			).flat(),
+		).toEqual(['N', 'E', 'S', 'W', 'N', 'E', 'S', 'W']);
+		const sideways = rotateTemplate(dais);
+		expect(facings(mirrorTemplate(sideways))).toEqual(['W']);
 	});
 
 	describe.each(variants)('$label', ({ template }) => {
-		it('keeps torches on back walls', () => {
+		it('keeps torches on walls and door candidates on the outline', () => {
 			template.tiles.forEach((tile, index) => {
 				if (tile.props.includes(Prop.Torch)) {
-					const x = index % template.width;
-					const y = Math.floor(index / template.width);
-					expect(x === 0 || y === 0).toBe(true);
+					expect(tile.kind).toBe(TileKind.Wall);
 				}
 			});
+			for (const { x, y } of template.doorCandidates) {
+				const onEdgeX = x === 0 || x === template.width - 1;
+				const onEdgeY = y === 0 || y === template.height - 1;
+				expect(onEdgeX !== onEdgeY).toBe(true);
+				expect(template.tiles[y * template.width + x].kind).toBe(TileKind.Wall);
+			}
 		});
 
 		it('connects every door candidate to the others', () => {

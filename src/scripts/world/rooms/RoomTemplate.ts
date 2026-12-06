@@ -11,7 +11,7 @@ import { Direction, Prop, Tile, TileKind } from '../../model/Tile';
  *   O  pillar          ^ > v <  stairs, arrow pointing uphill (from height 0 to 1)
  *
  * `props` legend (optional overlay, same size; any other character means "no prop"):
- *   t torch (back walls only: top row or left column)
+ *   t torch (on a wall `#`, not on a corner)
  *   b barrel   c crate   C chest   B brazier   x spikes   r rubble
  */
 export interface RoomTemplateSource {
@@ -111,9 +111,8 @@ export function parseTemplate(source: RoomTemplateSource): RoomTemplate {
 
 			const prop = PROPS[props?.[y][x] ?? ''];
 			if (prop === Prop.Torch) {
-				const backWall = (y === 0 || x === 0) && !(onEdgeX && onEdgeY);
-				if (!backWall || char !== '#')
-					fail(`torches go on back walls (top row / left column) at ${x},${y}`);
+				if (char !== '#' || (onEdgeX && onEdgeY))
+					fail(`torches go on walls, not on corners, at ${x},${y}`);
 			} else if (prop && tile.kind === TileKind.Wall) {
 				fail(`only torches can be placed on walls at ${x},${y}`);
 			}
@@ -128,35 +127,84 @@ export function parseTemplate(source: RoomTemplateSource): RoomTemplate {
 	return { name, weight: source.weight, width, height, tiles, doorCandidates };
 }
 
-const TRANSPOSED_FACING: Record<Direction, Direction> = {
-	N: 'W',
-	W: 'N',
-	S: 'E',
-	E: 'S',
+const MIRRORED_FACING: Record<Direction, Direction> = {
+	N: 'N',
+	E: 'W',
+	S: 'S',
+	W: 'E',
 };
 
-/**
- * Mirror across the main diagonal. North and west swap, so back walls stay back walls
- * (torches stay visible in the isometric cutaway).
- */
-export function transposeTemplate(template: RoomTemplate): RoomTemplate {
-	const { width, height } = template;
-	const tiles: Tile[] = [];
-	for (let y = 0; y < width; y++) {
-		for (let x = 0; x < height; x++) {
-			const tile = template.tiles[x * width + y];
-			tiles.push({
-				...tile,
-				props: [...tile.props],
-				...(tile.facing && { facing: TRANSPOSED_FACING[tile.facing] }),
-			});
-		}
-	}
+const CLOCKWISE_FACING: Record<Direction, Direction> = {
+	N: 'E',
+	E: 'S',
+	S: 'W',
+	W: 'N',
+};
+
+/** Moves every tile of a template to `to(x, y)`, in a grid of the given size. */
+function remap(
+	template: RoomTemplate,
+	width: number,
+	height: number,
+	to: (x: number, y: number) => Point,
+	facing: Record<Direction, Direction>,
+): RoomTemplate {
+	const tiles: Tile[] = new Array(width * height);
+	template.tiles.forEach((tile, index) => {
+		const target = to(
+			index % template.width,
+			Math.floor(index / template.width),
+		);
+		tiles[target.y * width + target.x] = {
+			...tile,
+			props: [...tile.props],
+			...(tile.facing && { facing: facing[tile.facing] }),
+		};
+	});
 	return {
 		...template,
-		width: height,
-		height: width,
+		width,
+		height,
 		tiles,
-		doorCandidates: template.doorCandidates.map(({ x, y }) => ({ x: y, y: x })),
+		doorCandidates: template.doorCandidates.map(({ x, y }) => to(x, y)),
 	};
+}
+
+/** Mirror left to right: east and west swap. */
+export function mirrorTemplate(template: RoomTemplate): RoomTemplate {
+	const { width, height } = template;
+	return remap(
+		template,
+		width,
+		height,
+		(x, y) => ({ x: width - 1 - x, y }),
+		MIRRORED_FACING,
+	);
+}
+
+/** Quarter turn clockwise (north becomes east). */
+export function rotateTemplate(template: RoomTemplate): RoomTemplate {
+	const { width, height } = template;
+	return remap(
+		template,
+		height,
+		width,
+		(x, y) => ({ x: height - 1 - y, y: x }),
+		CLOCKWISE_FACING,
+	);
+}
+
+/** Number of distinct orientations of a template: 4 rotations, mirrored or not. */
+export const ORIENTATIONS = 8;
+
+/** Orientation 0–3: that many quarter turns; 4–7: the same, after a mirror. */
+export function orientTemplate(
+	template: RoomTemplate,
+	orientation: number,
+): RoomTemplate {
+	let result = orientation >= 4 ? mirrorTemplate(template) : template;
+	for (let turn = 0; turn < orientation % 4; turn++) {
+		result = rotateTemplate(result);
+	}
+	return result;
 }

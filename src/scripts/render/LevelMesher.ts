@@ -8,7 +8,8 @@ import { hash2, hashString } from '../utils/hash';
  * Pure: no renderer, no DOM, so it runs in unit tests.
  *
  * World axes: tile (x, y) covers x..x+1 on X and y..y+1 on Z; heights go up Y.
- * North (-Z) and west (-X) are the back of the isometric view.
+ * The output doesn't depend on the view: walls are full height on every side,
+ * cutting away the ones that hide the player is the renderer's job.
  *
  * Every tile is a stack of solid spans (a floor column, a bridge plank over a pit,
  * a door lintel...). A vertical face is emitted only where a span is not covered
@@ -30,11 +31,9 @@ export const FaceType = {
 export interface MeshDimensions {
 	/** world height of one `Tile.height` step */
 	stepHeight: number;
-	/** back walls (north and west) and pillars */
+	/** walls and pillars, all full height: the view-dependent cutaway happens at render time */
 	wallHeight: number;
-	/** cutaway: walls facing the camera (south and east) are cut down to this */
-	frontWallHeight: number;
-	/** underside of the lintel over a back-wall door */
+	/** underside of the lintel over doors */
 	doorHeight: number;
 	bridgeThickness: number;
 	/** how far the slab goes below the floor */
@@ -49,7 +48,6 @@ export interface MeshDimensions {
 export const DEFAULT_DIMENSIONS: MeshDimensions = {
 	stepHeight: 0.5,
 	wallHeight: 1.5,
-	frontWallHeight: 0.2,
 	doorHeight: 1.1,
 	bridgeThickness: 0.15,
 	baseDepth: 1.2,
@@ -272,13 +270,7 @@ class IslandMesher {
 		for (const island of findIslands(level)) {
 			for (const index of island.tiles) this.islandOf[index] = island.id;
 		}
-		this.spans = level.tiles.map((tile, index) =>
-			this.tileSpans(
-				tile,
-				index % level.width,
-				Math.floor(index / level.width),
-			),
-		);
+		this.spans = level.tiles.map((tile) => this.tileSpans(tile));
 	}
 
 	mesh(island: Island): BufferGeometry {
@@ -294,14 +286,8 @@ class IslandMesher {
 
 	// --- tile model -----------------------------------------------------------
 
-	private isBackWall(tile: Tile, x: number, y: number): boolean {
-		const room =
-			tile.roomId === undefined ? undefined : this.level.rooms[tile.roomId];
-		return !!room && (x === room.left || y === room.top);
-	}
-
-	private tileSpans(tile: Tile, x: number, y: number): Span[] {
-		const { stepHeight, wallHeight, frontWallHeight, doorHeight } = this.dims;
+	private tileSpans(tile: Tile): Span[] {
+		const { stepHeight, wallHeight, doorHeight } = this.dims;
 		const floor = tile.height * stepHeight;
 		const column = (top: number, wall = false): Span => ({
 			bottom: BASE,
@@ -312,18 +298,13 @@ class IslandMesher {
 			case TileKind.Rock:
 				return [];
 			case TileKind.Wall:
-				return [
-					column(
-						this.isBackWall(tile, x, y) ? wallHeight : frontWallHeight,
-						true,
-					),
-				];
 			case TileKind.Pillar:
 				return [column(wallHeight, true)];
 			case TileKind.Door:
-				return this.isBackWall(tile, x, y)
-					? [column(floor), { bottom: doorHeight, top: wallHeight, wall: true }]
-					: [column(floor)];
+				return [
+					column(floor),
+					{ bottom: doorHeight, top: wallHeight, wall: true },
+				];
 			case TileKind.Bridge:
 				return [
 					column(floor - stepHeight),

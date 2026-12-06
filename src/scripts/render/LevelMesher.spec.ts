@@ -13,8 +13,7 @@ import {
 } from './LevelMesher';
 
 const FLAT = { baseWobble: 0 };
-const { baseDepth, wallHeight, frontWallHeight, stepHeight } =
-	DEFAULT_DIMENSIONS;
+const { baseDepth, wallHeight, stepHeight } = DEFAULT_DIMENSIONS;
 
 /** A level holding one room built from an ASCII layout, at (1, 1), plus optional corridor tiles. */
 function roomLevel(layout: string[], corridor: [number, number][] = []) {
@@ -129,11 +128,8 @@ describe('render/LevelMesher', () => {
 
 	it('gives a closed, outward-facing shell of the right volume', () => {
 		const [{ geometry }] = meshLevel(roomLevel(ROOM), { dimensions: FLAT });
-		// 9 back-wall tiles, 7 front-wall tiles, 9 floor tiles
-		const expected =
-			9 * (baseDepth + wallHeight) +
-			7 * (baseDepth + frontWallHeight) +
-			9 * baseDepth;
+		// 16 wall tiles, 9 floor tiles
+		const expected = 16 * (baseDepth + wallHeight) + 9 * baseDepth;
 		expect(volume(geometry)).toBeCloseTo(expected, 5);
 		expect(volume(geometry, [37, -11, 5])).toBeCloseTo(expected, 5);
 	});
@@ -160,12 +156,18 @@ describe('render/LevelMesher', () => {
 		); // stairs
 	});
 
-	it('cuts away the walls facing the camera', () => {
-		const [{ geometry }] = meshLevel(roomLevel(ROOM));
-		expect(topHeights(geometry, 1, 3)).toEqual([wallHeight]); // west wall
-		expect(topHeights(geometry, 3, 1)).toEqual([wallHeight]); // north wall
-		expect(topHeights(geometry, 5, 3)).toEqual([frontWallHeight]); // east wall
-		expect(topHeights(geometry, 3, 5)).toEqual([frontWallHeight]); // south wall
+	it('builds every wall full height, whatever the view', () => {
+		const level = roomLevel(ROOM);
+		level.get(3, 5)!.kind = TileKind.Door;
+		const [{ geometry }] = meshLevel(level);
+		for (const [x, y] of [
+			[1, 3], // west
+			[3, 1], // north
+			[5, 3], // east
+		]) {
+			expect(topHeights(geometry, x, y)).toEqual([wallHeight]);
+		}
+		expect(topHeights(geometry, 3, 5)).toEqual([0, wallHeight]); // south door + lintel
 	});
 
 	it('bakes ambient occlusion into floor corners next to walls', () => {
