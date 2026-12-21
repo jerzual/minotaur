@@ -24,25 +24,25 @@
 
 .right {
 	position-area: center right;
-	margin-left: 8px;
+	margin-left: 14px;
 	position-try-fallbacks: flip-inline;
 }
 
 .left {
 	position-area: center left;
-	margin-right: 8px;
+	margin-right: 14px;
 	position-try-fallbacks: flip-inline;
 }
 
 .above {
 	position-area: top center;
-	margin-bottom: 8px;
+	margin-bottom: 14px;
 	position-try-fallbacks: flip-block;
 }
 
 .below {
 	position-area: bottom center;
-	margin-top: 8px;
+	margin-top: 14px;
 	position-try-fallbacks: flip-block;
 }
 
@@ -57,6 +57,126 @@
 	line-height: 1rem;
 	letter-spacing: 0.025em;
 	white-space: nowrap;
+}
+
+/*
+ * Speech-bubble arrow pointing at the trigger: a black triangle (::before)
+ * with a smaller white one on top (::after). The black one starts on the
+ * inner edge of the border; the white one starts 1px inside the face, so it
+ * opens the border at the base and the inside of the bubble flows into the
+ * arrow. Sizes keep the slanted sides as thick as the 3px border: the white
+ * tip sits 5px short of the black one (3px / sin 36.87°).
+ */
+.face::before,
+.face::after {
+	content: '';
+	position: absolute;
+}
+
+.face::before {
+	background: var(--ui-ink, black);
+}
+
+.face::after {
+	background: var(--ui-paper, white);
+}
+
+[data-side='above'],
+[data-side='below'] {
+	.face::before,
+	.face::after {
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	.face::before {
+		width: 18px;
+		height: 12px;
+	}
+
+	.face::after {
+		width: 12px;
+		height: 8px;
+	}
+}
+
+[data-side='left'],
+[data-side='right'] {
+	.face::before,
+	.face::after {
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	.face::before {
+		width: 12px;
+		height: 18px;
+	}
+
+	.face::after {
+		width: 8px;
+		height: 12px;
+	}
+}
+
+[data-side='above'] {
+	.face::before,
+	.face::after {
+		clip-path: polygon(0 0, 100% 0, 50% 100%);
+	}
+
+	.face::before {
+		top: 100%;
+	}
+
+	.face::after {
+		top: calc(100% - 1px);
+	}
+}
+
+[data-side='below'] {
+	.face::before,
+	.face::after {
+		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+	}
+
+	.face::before {
+		bottom: 100%;
+	}
+
+	.face::after {
+		bottom: calc(100% - 1px);
+	}
+}
+
+[data-side='left'] {
+	.face::before,
+	.face::after {
+		clip-path: polygon(0 0, 100% 50%, 0 100%);
+	}
+
+	.face::before {
+		left: 100%;
+	}
+
+	.face::after {
+		left: calc(100% - 1px);
+	}
+}
+
+[data-side='right'] {
+	.face::before,
+	.face::after {
+		clip-path: polygon(100% 0, 100% 100%, 0 50%);
+	}
+
+	.face::before {
+		right: 100%;
+	}
+
+	.face::after {
+		right: calc(100% - 1px);
+	}
 }
 
 @keyframes fade-in {

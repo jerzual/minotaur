@@ -74,4 +74,28 @@ describe('Tooltip', () => {
 		expect(used).toBe(name);
 		expect(tooltip().classList.contains('above')).toBe(true);
 	});
+
+	it('defaults to above, with the arrow on that side', () => {
+		render(
+			<Tooltip content="Map">
+				<button>M</button>
+			</Tooltip>,
+		);
+		expect(tooltip().classList.contains('above')).toBe(true);
+		expect(tooltip().dataset.side).toBe('above');
+	});
+
+	it('points the arrow at the side it actually landed on', async () => {
+		render(
+			<Tooltip content="Map" position="above">
+				<button>M</button>
+			</Tooltip>,
+		);
+		const trigger = screen.getByRole('button').parentElement!;
+		// No room above: the panel was flipped below its trigger.
+		trigger.getBoundingClientRect = () => new DOMRect(100, 10, 40, 40);
+		tooltip().getBoundingClientRect = () => new DOMRect(90, 62, 60, 24);
+		await userEvent.hover(screen.getByRole('button'));
+		expect(tooltip().dataset.side).toBe('below');
+	});
 });

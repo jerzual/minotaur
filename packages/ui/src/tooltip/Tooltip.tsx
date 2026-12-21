@@ -18,7 +18,7 @@ const ENTER_BURST = 8;
 export interface TooltipProps {
 	/** Tooltip text; nothing is shown when empty. */
 	content: ReactNode;
-	/** Preferred side; flips to the opposite side when there is no room. */
+	/** Preferred side (default `above`); flips to the opposite side when there is no room. */
 	position?: TooltipPosition;
 	/** The element the tooltip describes. */
 	children: ReactNode;
@@ -26,7 +26,8 @@ export interface TooltipProps {
 
 /**
  * Shows a small bordered panel next to its children on hover and keyboard
- * focus; Escape hides it. Once faded in, ink oozes out of its border.
+ * focus; Escape hides it. A small arrow points at the children, from whichever
+ * side the panel ended up on. Once faded in, ink oozes out of its border.
  *
  * Built on the Popover API (top layer, never clipped) and CSS anchor
  * positioning. The tooltip is visual only: give the described element an
@@ -37,10 +38,11 @@ export interface TooltipProps {
  */
 export function Tooltip({
 	content,
-	position = 'right',
+	position = 'above',
 	children,
 }: TooltipProps) {
 	const anchor = `--ui-tooltip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+	const trigger = useRef<HTMLSpanElement>(null);
 	const popover = useRef<HTMLSpanElement>(null);
 	const ink = useRef<InkHandle>(null);
 	// A manual popover only closes through hidePopover(), so this stays exact.
@@ -50,6 +52,7 @@ export function Tooltip({
 		if (!content || !popover.current || open.current) return;
 		popover.current.showPopover();
 		open.current = true;
+		pointArrow(popover.current, trigger.current, position);
 	};
 	const hide = () => {
 		if (!popover.current || !open.current) return;
@@ -66,6 +69,7 @@ export function Tooltip({
 
 	return (
 		<span
+			ref={trigger}
 			className={styles.anchor}
 			style={{ anchorName: anchor } as CSSProperties}
 			onPointerEnter={show}
@@ -79,6 +83,7 @@ export function Tooltip({
 				ref={popover}
 				popover="manual"
 				role="tooltip"
+				data-side={position}
 				className={cx(styles.tooltip, styles[position])}
 				style={{ positionAnchor: anchor } as CSSProperties}
 				onAnimationEnd={burstAfterFadeIn}
@@ -88,4 +93,30 @@ export function Tooltip({
 			</span>
 		</span>
 	);
+}
+
+/**
+ * Anchor positioning may flip the panel to the opposite side; CSS cannot tell
+ * which, so read it back from the layout and point the arrow that way.
+ */
+function pointArrow(
+	tooltip: HTMLElement,
+	trigger: HTMLElement | null,
+	preferred: TooltipPosition,
+): void {
+	const tip = tooltip.getBoundingClientRect();
+	const anchor = trigger?.getBoundingClientRect();
+	// Not laid out (e.g. jsdom): keep the preferred side.
+	if (!anchor || tip.width === 0 || anchor.width === 0) {
+		tooltip.dataset.side = preferred;
+		return;
+	}
+	tooltip.dataset.side =
+		tip.bottom <= anchor.top + 1
+			? 'above'
+			: tip.top >= anchor.bottom - 1
+				? 'below'
+				: tip.right <= anchor.left + 1
+					? 'left'
+					: 'right';
 }
