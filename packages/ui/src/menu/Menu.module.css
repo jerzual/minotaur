@@ -1,45 +1,73 @@
-/* One goo filter over the whole column, so neighbouring buttons bridge into each other. */
+/*
+ * A square big enough for the whole circle, toggle in the middle, under one
+ * goo filter: the filter only draws inside this box, and it is what makes the
+ * items ooze out of the toggle. Only the buttons catch the pointer.
+ */
 .menu {
-	display: flex;
-	flex-direction: column;
-	width: max-content;
-	padding: 10px;
+	--ui-menu-item: 60px;
+	--ui-menu-room: 24px;
+
+	position: relative;
+	width: calc(
+		2 * (var(--ui-menu-radius) + var(--ui-menu-item) / 2 + var(--ui-menu-room))
+	);
+	aspect-ratio: 1;
+	pointer-events: none;
 	filter: url(#ui-goo);
 }
 
-.list {
+.toggle,
+.list li {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	pointer-events: auto;
+}
+
+.toggle {
 	display: flex;
-	flex-direction: column;
+	transform: translate(-50%, -50%);
+}
+
+.list {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 
+	/* Open: turn to the item's angle, move out by the radius, turn back so the icon stays upright. */
 	li {
 		display: flex;
+		transform: translate(-50%, -50%) rotate(var(--angle))
+			translateX(var(--ui-menu-radius)) rotate(calc(-1 * var(--angle)));
 		transition:
-			transform 0.3s ease-out calc(150ms * var(--i)),
-			display 0.3s allow-discrete calc(150ms * var(--i));
+			transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1) calc(60ms * var(--i)),
+			display 0.45s allow-discrete calc(60ms * var(--i));
 	}
 }
 
-/* Closed: items slide back out, one after the other, then leave the layout. */
+/*
+ * Closed: tucked under the toggle, a quarter turn back. The same function list
+ * as the open transform, so each part interpolates on its own: the item
+ * spirals between the two, merging with the toggle near the centre.
+ */
 .menu:not(.open) li {
 	display: none;
-	transform: translateX(-200%);
+	transform: translate(-50%, -50%) rotate(calc(var(--angle) - 90deg))
+		translateX(0) rotate(calc(90deg - var(--angle)));
 }
 
-/* Opening: items slide in from the left, staggered by --i. */
 @starting-style {
 	.open li {
-		transform: translateX(-200%);
+		transform: translate(-50%, -50%) rotate(calc(var(--angle) - 90deg))
+			translateX(0) rotate(calc(90deg - var(--angle)));
 	}
 }
 
 .item {
 	--ui-ink-radius: 50%;
 
-	width: 60px;
-	height: 60px;
+	width: var(--ui-menu-item);
+	height: var(--ui-menu-item);
 	padding: 0;
 	border-radius: 50%;
 	font-size: 24px;

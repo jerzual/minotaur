@@ -41,12 +41,26 @@ describe('Menu', () => {
 		).toBe('/credits');
 	});
 
-	it('gives every item a tooltip', () => {
-		render(<Menu items={items()} defaultOpen />);
-		const tips = screen
-			.getAllByRole('tooltip', { hidden: true })
-			.map((tip) => tip.textContent);
-		expect(tips).toEqual(['Close menu', 'Map', 'Credits']);
+	it('gives every item a tooltip on its outward side', () => {
+		render(<Menu items={items()} arc={[0, 180]} defaultOpen />);
+		const tips = screen.getAllByRole('tooltip', { hidden: true });
+		expect(tips.map((tip) => [tip.textContent, tip.dataset.side])).toEqual([
+			['Map', 'right'],
+			['Credits', 'left'],
+			// the toggle's tooltip is empty while the menu is open
+			['', 'above'],
+		]);
+	});
+
+	it('places items on the arc around the toggle', () => {
+		render(<Menu items={items()} arc={[0, 90]} radius={120} defaultOpen />);
+		const angles = screen
+			.getAllByRole('listitem')
+			.map((item) => item.style.getPropertyValue('--angle'));
+		expect(angles).toEqual(['0deg', '90deg']);
+		expect(
+			screen.getByRole('navigation').style.getPropertyValue('--ui-menu-radius'),
+		).toBe('120px');
 	});
 
 	it('closes on Escape and gives focus back to the toggle', async () => {

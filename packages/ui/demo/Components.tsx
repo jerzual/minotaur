@@ -22,6 +22,14 @@ import {
 } from '../src';
 import styles from './Demo.module.css';
 
+const menuItems = [
+	{ label: 'Play', icon: <PlayIcon /> },
+	{ label: 'Map', icon: <MapIcon /> },
+	{ label: 'Inventory', icon: <BagIcon /> },
+	{ label: 'Options', icon: <GearIcon /> },
+	{ label: 'Credits', icon: <InfoIcon />, href: '#credits' },
+];
+
 type SectionComponent = ComponentType<{ title: string; children: ReactNode }>;
 
 /** Every component of the library, in every state. */
@@ -151,33 +159,35 @@ export function Components({ Section }: { Section: SectionComponent }) {
 			</Section>
 
 			<Section title="Menu">
+				<p className={styles.note}>
+					Full circle (default) and a quarter arc for a corner menu. Items ooze
+					out of the toggle and spiral to their places.
+				</p>
 				<div className={styles.row}>
+					<Menu label="Game menu" items={menuItems} />
 					<Menu
-						items={[
-							{ label: 'Play', icon: <PlayIcon /> },
-							{ label: 'Map', icon: <MapIcon /> },
-							{ label: 'Inventory', icon: <BagIcon /> },
-							{ label: 'Options', icon: <GearIcon /> },
-							{ label: 'Credits', icon: <InfoIcon />, href: '#credits' },
-						]}
+						label="Corner menu"
+						items={menuItems.slice(0, 4)}
+						arc={[0, 90]}
+						radius={120}
 					/>
-					<div className={styles.icons}>
-						{[
-							HeartIcon,
-							KeyIcon,
-							MapIcon,
-							BagIcon,
-							GearIcon,
-							InfoIcon,
-							PlayIcon,
-						].map((Icon) => (
-							<Icon
-								key={Icon.displayName}
-								size={32}
-								aria-label={Icon.displayName}
-							/>
-						))}
-					</div>
+				</div>
+				<div className={styles.icons}>
+					{[
+						HeartIcon,
+						KeyIcon,
+						MapIcon,
+						BagIcon,
+						GearIcon,
+						InfoIcon,
+						PlayIcon,
+					].map((Icon) => (
+						<Icon
+							key={Icon.displayName}
+							size={32}
+							aria-label={Icon.displayName}
+						/>
+					))}
 				</div>
 			</Section>
 		</>
