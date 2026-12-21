@@ -1,0 +1,220 @@
+.page {
+	display: grid;
+	gap: 48px;
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 48px 24px 96px;
+}
+
+.header {
+	display: grid;
+	gap: 8px;
+
+	p {
+		margin: 0;
+		font-size: 0.75rem;
+	}
+}
+
+.section {
+	display: grid;
+	gap: 24px;
+	padding-top: 24px;
+	border-top: var(--ui-border) solid var(--ui-ink);
+
+	h2 {
+		font-size: 1.1rem;
+	}
+}
+
+.note {
+	margin: 0;
+	font-size: 0.7rem;
+	letter-spacing: 0.1em;
+	text-transform: none;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 64px;
+	align-items: center;
+}
+
+/* Tokens */
+
+.swatch {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	font-size: 0.7rem;
+	letter-spacing: 0.05em;
+	text-transform: none;
+
+	span {
+		width: 96px;
+		height: 64px;
+		border: var(--ui-border-thin) solid var(--ui-ink);
+	}
+}
+
+.type {
+	display: grid;
+	gap: 8px;
+
+	p {
+		margin: 0;
+	}
+}
+
+/* Goo filter */
+
+.merge {
+	position: relative;
+	width: 240px;
+	height: 120px;
+	filter: url(#ui-goo);
+
+	span {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 56px;
+		height: 56px;
+		margin: -28px;
+		border-radius: 50%;
+		background: var(--ui-ink);
+		animation: drift 3s ease-in-out infinite alternate;
+	}
+
+	span:last-child {
+		animation-direction: alternate-reverse;
+	}
+}
+
+@keyframes drift {
+	from {
+		transform: translateX(-70px);
+	}
+	to {
+		transform: translateX(-4px);
+	}
+}
+
+.threshold {
+	display: flex;
+	gap: 32px;
+	align-items: flex-end;
+
+	span {
+		display: grid;
+		gap: 12px;
+		justify-items: center;
+		font-size: 0.65rem;
+		letter-spacing: 0.05em;
+	}
+
+	/* Only the dots go through the filter, so the labels stay readable. */
+	i {
+		display: block;
+		padding: 12px;
+		filter: url(#ui-goo);
+	}
+
+	i::before {
+		content: '';
+		display: block;
+		width: var(--size);
+		height: var(--size);
+		border-radius: 50%;
+		background: var(--ui-ink);
+	}
+}
+
+/* Ink specimens */
+
+.specimen {
+	display: grid;
+	gap: 48px;
+	justify-items: center;
+	margin: 0;
+	padding: 48px 32px 0;
+
+	figcaption {
+		display: grid;
+		gap: 8px;
+		justify-items: center;
+		font-size: 0.7rem;
+	}
+
+	button {
+		padding: 4px 12px;
+		border: var(--ui-border-thin) solid var(--ui-ink);
+		background: var(--ui-paper);
+		color: var(--ui-ink);
+		font: inherit;
+		cursor: pointer;
+	}
+}
+
+/* Host contract of <Ink>: positioned, isolated, face painted above the blob. */
+.host {
+	--ui-ink-spread: 120px;
+
+	position: relative;
+	isolation: isolate;
+	cursor: pointer;
+
+	&:hover {
+		--ui-ink-scale: 1.06;
+	}
+
+	&:focus-visible {
+		outline: var(--ui-focus-width) solid var(--ui-ink);
+		outline-offset: 6px;
+	}
+}
+
+.pill {
+	--ui-ink-radius: 999px;
+
+	width: 160px;
+	height: 48px;
+	border-radius: 999px;
+}
+
+.round {
+	--ui-ink-radius: 50%;
+
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+}
+
+.field {
+	--ui-ink-spread: 48px;
+
+	width: 240px;
+	height: 48px;
+}
+
+.square {
+	--ui-ink-spread: 32px;
+
+	width: 28px;
+	height: 28px;
+}
+
+.face {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	border: var(--ui-border) solid var(--ui-ink);
+	background: var(--ui-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.merge span {
+		animation: none;
+	}
+}

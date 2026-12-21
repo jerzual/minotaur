@@ -1,0 +1,44 @@
+/*
+ * Opt-in page styles for @minotaur/ui: tokens, self-hosted fonts and the
+ * body text style. In a layer, so any unlayered app style wins.
+ */
+@import './tokens.css';
+
+/* Montserrat and Roboto: SIL Open Font License 1.1, see fonts/OFL-*.txt. Latin subset. */
+@font-face {
+	font-family: 'Montserrat';
+	font-style: normal;
+	font-weight: 300;
+	font-display: swap;
+	src: url('./fonts/montserrat-latin-300-normal.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: 'Roboto';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('./fonts/roboto-latin-400-normal.woff2') format('woff2');
+}
+
+@layer ui.base {
+	body {
+		margin: 0;
+		background: var(--ui-paper);
+		color: var(--ui-ink);
+		font-family: var(--ui-font-body);
+		text-transform: uppercase;
+		letter-spacing: var(--ui-letter-spacing);
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		margin: 0;
+		font-family: var(--ui-font-display);
+		font-weight: 300;
+	}
+}

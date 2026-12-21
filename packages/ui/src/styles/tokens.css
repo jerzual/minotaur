@@ -4,4 +4,13 @@
 	--ui-paper: white;
 	/* Reserved for health and danger. */
 	--ui-accent: #c8102e;
+
+	--ui-border: 4px;
+	--ui-border-thin: 3px;
+	--ui-focus-width: 2px;
+	--ui-shadow-offset: 8px;
+
+	--ui-font-display: 'Montserrat', 'Helvetica Neue', sans-serif;
+	--ui-font-body: 'Roboto', 'Helvetica Neue', sans-serif;
+	--ui-letter-spacing: 0.25em;
 }
