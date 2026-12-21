@@ -1,0 +1,16 @@
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"jsx": "react-jsx",
+		"noEmit": true,
+		"strict": true,
+		"skipLibCheck": true,
+		"types": ["vite/client"],
+		// Any import reaching outside src/ (e.g. into the game) fails the typecheck.
+		"rootDir": "src"
+	},
+	"include": ["src"]
+}

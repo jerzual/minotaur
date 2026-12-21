@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import Seed, { SEED_LENGTH } from '../model/Seed';
+import styles from './SeedForm.module.css';
 
 interface SeedFormProps {
 	initialSeed: string;
@@ -15,7 +16,7 @@ export default function SeedForm({ initialSeed, onGenerate }: SeedFormProps) {
 	};
 
 	return (
-		<form id="seed-input" onSubmit={submit}>
+		<form className={styles.form} onSubmit={submit}>
 			<label htmlFor="seed">Seed</label>
 			<input
 				type="text"
@@ -27,16 +28,14 @@ export default function SeedForm({ initialSeed, onGenerate }: SeedFormProps) {
 				onChange={(event) => setSeed(event.target.value.toUpperCase())}
 			/>
 			<button
-				id="reload"
+				className={styles.reload}
 				type="button"
 				title="get a random seed"
 				onClick={() => setSeed(Seed.randomString())}
 			>
 				&#x21bb;
 			</button>
-			<button id="generate" type="submit">
-				Generate
-			</button>
+			<button type="submit">Generate</button>
 		</form>
 	);
 }

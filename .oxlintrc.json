@@ -26,6 +26,34 @@
 				"jest": true,
 				"node": true
 			}
+		},
+		{
+			"files": ["packages/ui/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "@jerzual/minotaur",
+								"message": "@minotaur/ui must not depend on the game."
+							}
+						],
+						"patterns": [
+							{
+								"group": [
+									"three",
+									"three/*",
+									"@react-three/*",
+									"**/scripts/*",
+									"**/scripts"
+								],
+								"message": "@minotaur/ui must not depend on the game engine."
+							}
+						]
+					}
+				]
+			}
 		}
 	]
 }

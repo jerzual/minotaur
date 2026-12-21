@@ -1,5 +1,4 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useControls } from 'leva';
 import { useEffect, useMemo } from 'react';
 import type { WebGPURenderer } from 'three/webgpu';
 import Level from '../model/Level';
@@ -11,6 +10,7 @@ import {
 	DEFAULT_INK_SETTINGS,
 	type DebugView,
 } from './pipeline/inkPipeline';
+import { useTuning } from './tuning';
 import { createRenderer } from './webgpu';
 
 /**
@@ -40,11 +40,11 @@ function InkPipeline() {
 	const gl = useThree((state) => state.gl) as unknown as WebGPURenderer;
 	const scene = useThree((state) => state.scene);
 	const camera = useThree((state) => state.camera);
-	const { view } = useControls('render', {
+	const { view } = useTuning('render', {
 		view: { value: 'final' as DebugView, options: [...DEBUG_VIEWS] },
 	});
 	const d = DEFAULT_INK_SETTINGS;
-	const settings = useControls('ink', {
+	const settings = useTuning('ink', {
 		wash: { value: d.wash, min: 0, max: 1, step: 0.05 },
 		stipple: { value: d.stipple, min: 0, max: 1, step: 0.05 },
 		dotSize: { value: d.dotSize, min: 1, max: 8, step: 0.5 },
@@ -71,7 +71,7 @@ function InkPipeline() {
 function FitCamera({ level }: { level: Level }) {
 	const camera = useThree((state) => state.camera);
 	const size = useThree((state) => state.size);
-	const { zoom } = useControls('render', {
+	const { zoom } = useTuning('render', {
 		zoom: { value: 1, min: 1, max: 8, step: 0.25 },
 	});
 

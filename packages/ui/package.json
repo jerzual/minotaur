@@ -1,0 +1,29 @@
+{
+	"name": "@minotaur/ui",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Gooey ink React component library for Minotaur. Independent of the game engine.",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"test": "vitest",
+		"typecheck": "tsc -p ."
+	},
+	"peerDependencies": {
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
+		"jsdom": "^31.0.1",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"typescript": "^7.0.2",
+		"vite": "^8.4.1",
+		"vitest": "^5.1.2"
+	}
+}
