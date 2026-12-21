@@ -1,0 +1,65 @@
+.spinner {
+	position: relative;
+	display: inline-block;
+	width: var(--ui-spinner-size);
+	height: var(--ui-spinner-size);
+}
+
+.ink {
+	position: absolute;
+	inset: -25%;
+	filter: url(#ui-goo);
+}
+
+.core,
+.dot {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	border-radius: 50%;
+	background: var(--ui-ink, black);
+}
+
+.core {
+	width: calc(var(--ui-spinner-size) * 0.4);
+	height: calc(var(--ui-spinner-size) * 0.4);
+	transform: translate(-50%, -50%);
+}
+
+/* Dots orbit at different radii and speeds, so they keep merging with the core and each other. */
+.dot {
+	width: calc(var(--ui-spinner-size) * 0.26);
+	height: calc(var(--ui-spinner-size) * 0.26);
+	animation: orbit 1.4s linear infinite;
+
+	&:nth-child(2) {
+		--radius: calc(var(--ui-spinner-size) * 0.36);
+	}
+
+	&:nth-child(3) {
+		--radius: calc(var(--ui-spinner-size) * 0.3);
+		animation-duration: 1.9s;
+		animation-delay: -0.6s;
+	}
+
+	&:nth-child(4) {
+		--radius: calc(var(--ui-spinner-size) * 0.4);
+		animation-duration: 2.6s;
+		animation-direction: reverse;
+	}
+}
+
+@keyframes orbit {
+	from {
+		transform: translate(-50%, -50%) rotate(0deg) translateX(var(--radius));
+	}
+	to {
+		transform: translate(-50%, -50%) rotate(360deg) translateX(var(--radius));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dot {
+		animation-duration: 6s;
+	}
+}

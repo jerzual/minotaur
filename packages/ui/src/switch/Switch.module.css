@@ -1,0 +1,113 @@
+.switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 12px;
+	cursor: pointer;
+}
+
+/* 56×32 pill; children are placed in its 50×26 inner box. */
+.track {
+	position: relative;
+	flex: none;
+	width: 56px;
+	height: 32px;
+	box-sizing: border-box;
+	overflow: hidden;
+	border: var(--ui-border-thin, 3px) solid var(--ui-ink, black);
+	border-radius: 999px;
+	background: var(--ui-paper, white);
+}
+
+/* Ink flooding the track from the knob once it has arrived. */
+.flood {
+	position: absolute;
+	top: 50%;
+	left: 37px;
+	width: 120px;
+	height: 120px;
+	border-radius: 50%;
+	background: var(--ui-ink, black);
+	transform: translate(-50%, -50%) scale(0);
+	transition: transform 0.2s ease-in;
+}
+
+/* A 20px pill moved by its edges: switching off, the left edge leads, after the ink has drained. */
+.knob {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	left: 3px;
+	right: 27px;
+	border-radius: 999px;
+	background: var(--ui-ink, black);
+	transition:
+		left 0.25s 0.2s cubic-bezier(0.5, 0, 0.3, 1.2),
+		right 0.25s 0.32s cubic-bezier(0.5, 0, 0.3, 1.2),
+		background-color 0.1s 0.15s;
+}
+
+/* Switching on: the right edge leads, then the ink floods from the knob. */
+.track:has(.input:checked) {
+	/* Once flooded, the track itself turns black to hide the seam under the border. */
+	background: var(--ui-ink, black);
+	transition: background-color 0s 0.6s;
+
+	.knob {
+		left: 27px;
+		right: 3px;
+		background: var(--ui-paper, white);
+		transition:
+			right 0.25s cubic-bezier(0.5, 0, 0.3, 1.2),
+			left 0.25s 0.12s cubic-bezier(0.5, 0, 0.3, 1.2),
+			background-color 0.1s 0.3s;
+	}
+
+	.flood {
+		transform: translate(-50%, -50%) scale(1);
+		transition: transform 0.3s 0.3s ease-out;
+	}
+}
+
+/* Pressing squashes the knob toward the other end. */
+.track:active .knob {
+	right: 23px;
+}
+
+.track:active:has(.input:checked) .knob {
+	left: 23px;
+}
+
+.input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.track:has(.input:focus-visible) {
+	outline: var(--ui-focus-width, 2px) solid var(--ui-ink, black);
+	outline-offset: 3px;
+}
+
+.switch:has(.input:disabled) {
+	opacity: 0.6;
+	cursor: not-allowed;
+
+	.track {
+		border-style: dotted;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.track,
+	.track .flood,
+	.track .knob,
+	.track:has(.input:checked),
+	.track:has(.input:checked) .flood,
+	.track:has(.input:checked) .knob {
+		transition: none;
+	}
+}

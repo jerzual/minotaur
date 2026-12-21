@@ -12,5 +12,5 @@
 		// Any import reaching outside this package (e.g. into the game) fails the typecheck.
 		"rootDir": "."
 	},
-	"include": ["src", "demo"]
+	"include": ["src", "demo", "test"]
 }

@@ -1,0 +1,73 @@
+.anchor {
+	display: inline-flex;
+}
+
+/* Reset the UA popover box; the face paints the panel above the ink blob (see Ink). */
+.tooltip {
+	--ui-ink-spread: 40px;
+
+	inset: auto;
+	isolation: isolate;
+	max-width: 280px;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	pointer-events: none;
+
+	&:popover-open {
+		animation: fade-in 150ms ease-out;
+	}
+}
+
+.right {
+	position-area: center right;
+	margin-left: 8px;
+	position-try-fallbacks: flip-inline;
+}
+
+.left {
+	position-area: center left;
+	margin-right: 8px;
+	position-try-fallbacks: flip-inline;
+}
+
+.above {
+	position-area: top center;
+	margin-bottom: 8px;
+	position-try-fallbacks: flip-block;
+}
+
+.below {
+	position-area: bottom center;
+	margin-top: 8px;
+	position-try-fallbacks: flip-block;
+}
+
+.face {
+	position: relative;
+	display: block;
+	padding: 4px 8px;
+	border: var(--ui-border-thin, 3px) solid var(--ui-ink, black);
+	background: var(--ui-paper, white);
+	color: var(--ui-ink, black);
+	font-size: 0.75rem;
+	line-height: 1rem;
+	letter-spacing: 0.025em;
+	white-space: nowrap;
+}
+
+@keyframes fade-in {
+	from {
+		opacity: 0;
+		transform: scale(0.8);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tooltip:popover-open {
+		animation-duration: 1ms;
+	}
+}

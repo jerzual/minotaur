@@ -1,0 +1,106 @@
+.slider {
+	--ui-slider-thumb: 28px;
+
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	max-width: 360px;
+}
+
+.label {
+	font-size: 0.8rem;
+}
+
+.track {
+	position: relative;
+	height: max(var(--ui-slider-thumb), 44px);
+}
+
+/* Rail and fill: the fill stops at the centre of the handle. */
+.rail {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	left: 0;
+	box-sizing: border-box;
+	height: 14px;
+	overflow: hidden;
+	border: var(--ui-border-thin, 3px) solid var(--ui-ink, black);
+	border-radius: 999px;
+	background: var(--ui-paper, white);
+	transform: translateY(-50%);
+}
+
+.fill {
+	width: calc(
+		var(--ui-slider-thumb) / 2 + (100% - var(--ui-slider-thumb)) *
+			var(--ui-slider-ratio)
+	);
+	height: 100%;
+	background: var(--ui-ink, black);
+}
+
+/* Same travel as the native thumb, so the hit area stays under the handle. */
+.thumb {
+	--ui-ink-spread: 120px;
+	--ui-ink-radius: 50%;
+
+	position: absolute;
+	top: 50%;
+	left: calc((100% - var(--ui-slider-thumb)) * var(--ui-slider-ratio));
+	isolation: isolate;
+	width: var(--ui-slider-thumb);
+	height: var(--ui-slider-thumb);
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.track:has(.input:active) .thumb {
+	--ui-ink-scale: 1.15;
+}
+
+.track:has(.input:focus-visible) .thumb {
+	outline: var(--ui-focus-width, 2px) solid var(--ui-ink, black);
+	outline-offset: 4px;
+	border-radius: 50%;
+}
+
+.input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: grab;
+	appearance: none;
+
+	&:active {
+		cursor: grabbing;
+	}
+
+	&::-webkit-slider-thumb {
+		width: var(--ui-slider-thumb);
+		height: var(--ui-slider-thumb);
+		appearance: none;
+	}
+
+	&::-moz-range-thumb {
+		width: var(--ui-slider-thumb);
+		height: var(--ui-slider-thumb);
+		border: 0;
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+	}
+}
+
+.slider:has(.input:disabled) {
+	opacity: 0.6;
+
+	.rail {
+		border-style: dotted;
+	}
+}

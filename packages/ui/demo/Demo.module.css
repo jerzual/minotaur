@@ -218,3 +218,21 @@
 		animation: none;
 	}
 }
+
+/* Components */
+
+.card {
+	width: 320px;
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 32px 48px;
+}
+
+.icons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 24px;
+}

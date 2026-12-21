@@ -1,0 +1,49 @@
+.button {
+	--ui-ink-radius: 999px;
+
+	position: relative;
+	isolation: isolate;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: 12px 28px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--ui-paper, white);
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	text-decoration: none;
+	cursor: pointer;
+	overflow: visible;
+	-webkit-tap-highlight-color: transparent;
+
+	&:hover:not(:disabled) {
+		--ui-ink-scale: 1.06;
+	}
+
+	&:active:not(:disabled) .label {
+		transform: translateY(1px);
+	}
+
+	&:focus-visible {
+		outline: var(--ui-focus-width, 2px) solid var(--ui-ink, black);
+		outline-offset: 4px;
+	}
+
+	&:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+}
+
+.label {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+}

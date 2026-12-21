@@ -1,0 +1,85 @@
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+	max-width: 360px;
+}
+
+.label {
+	font-size: 0.8rem;
+}
+
+/* Fade the whole field, not the control: a translucent control would let the ink blob behind it show through. */
+.field:has(.control:disabled) {
+	opacity: 0.6;
+}
+
+.box {
+	--ui-ink-spread: 48px;
+
+	position: relative;
+	isolation: isolate;
+	display: flex;
+}
+
+/* The control paints the white face above the ink blob (see Ink). */
+.control {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 10px 14px;
+	border: var(--ui-border, 4px) solid var(--ui-ink, black);
+	border-radius: 0;
+	background: var(--ui-paper, white);
+	color: var(--ui-ink, black);
+	font: inherit;
+	letter-spacing: 0.05em;
+	text-transform: none;
+	outline: none;
+	appearance: none;
+
+	&:focus {
+		box-shadow: inset 0 0 0 var(--ui-focus-width, 2px) var(--ui-ink, black);
+	}
+
+	&:disabled {
+		border-style: dotted;
+		cursor: not-allowed;
+	}
+
+	&[aria-invalid='true'] {
+		border-style: dashed;
+	}
+}
+
+textarea.control {
+	min-height: 6em;
+	resize: vertical;
+}
+
+.select {
+	padding-right: 44px;
+	cursor: pointer;
+}
+
+.chevron {
+	position: absolute;
+	top: 50%;
+	right: 16px;
+	width: 18px;
+	height: 18px;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.message {
+	min-height: 1.5em;
+	font-size: 0.7rem;
+	letter-spacing: 0.1em;
+}
+
+.error {
+	color: var(--ui-accent, #c8102e);
+}

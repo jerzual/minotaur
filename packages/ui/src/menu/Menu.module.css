@@ -1,0 +1,61 @@
+/* One goo filter over the whole column, so neighbouring buttons bridge into each other. */
+.menu {
+	display: flex;
+	flex-direction: column;
+	width: max-content;
+	padding: 10px;
+	filter: url(#ui-goo);
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		transition:
+			transform 0.3s ease-out calc(150ms * var(--i)),
+			display 0.3s allow-discrete calc(150ms * var(--i));
+	}
+}
+
+/* Closed: items slide back out, one after the other, then leave the layout. */
+.menu:not(.open) li {
+	display: none;
+	transform: translateX(-200%);
+}
+
+/* Opening: items slide in from the left, staggered by --i. */
+@starting-style {
+	.open li {
+		transform: translateX(-200%);
+	}
+}
+
+.item {
+	--ui-ink-radius: 50%;
+
+	width: 60px;
+	height: 60px;
+	padding: 0;
+	border-radius: 50%;
+	font-size: 24px;
+
+	/*
+	 * The goo filter erases thin shapes, so an outline around the button would
+	 * vanish. Draw the focus ring inside it, white on ink, where it survives.
+	 */
+	&:focus-visible {
+		outline: var(--ui-focus-width, 2px) solid var(--ui-paper, white);
+		outline-offset: -8px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.list li {
+		transition: none;
+	}
+}

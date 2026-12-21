@@ -8,6 +8,7 @@ import {
 	type ParticleSize,
 } from '../src';
 import styles from './Demo.module.css';
+import { Components } from './Components';
 
 /**
  * Dev-only gallery of @minotaur/ui (`pnpm --filter @minotaur/ui dev`).
@@ -96,11 +97,19 @@ export function Demo() {
 					/>
 				</div>
 			</Section>
+
+			<Components Section={Section} />
 		</main>
 	);
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+	title,
+	children,
+}: {
+	title: string;
+	children: ReactNode;
+}) {
 	return (
 		<section className={styles.section}>
 			<h2>{title}</h2>

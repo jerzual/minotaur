@@ -6,6 +6,11 @@ export default defineConfig({
 	test: {
 		name: 'ui',
 		environment: 'jsdom',
-		passWithNoTests: true,
+		setupFiles: ['./test/setup.ts'],
+		// Process CSS modules so class names exist in tests (unhashed, for readable selectors).
+		css: {
+			include: /\.module\.css$/,
+			modules: { classNameStrategy: 'non-scoped' },
+		},
 	},
 });
