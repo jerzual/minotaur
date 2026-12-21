@@ -1,0 +1,58 @@
+/*
+ * The layer extends past its host by --ui-ink-spread, so the filter region
+ * does not clip particles. It paints behind the host (z-index -1): the host
+ * must be positioned and `isolation: isolate`.
+ */
+.ink {
+	position: absolute;
+	inset: calc(-1 * var(--ui-ink-spread, 96px));
+	z-index: -1;
+	pointer-events: none;
+	filter: url(#ui-goo);
+}
+
+.blob {
+	position: absolute;
+	inset: var(--ui-ink-spread, 96px);
+	border-radius: var(--ui-ink-radius, 0);
+	background: var(--ui-ink, black);
+	transform: scale(var(--ui-ink-scale, 1));
+	transition: transform 0.3s ease-in;
+}
+
+/* Set by Ink.tsx on each particle: --angle, --distance, --size, --duration. */
+.particle {
+	position: absolute;
+	width: var(--size);
+	height: var(--size);
+	border-radius: 50%;
+	background: var(--ui-ink, black);
+	animation: particle var(--duration) ease-out forwards;
+}
+
+/*
+ * The filter hides small blobs, so particles keep their full size while they
+ * ooze out, then shrink and fade on the way out.
+ */
+@keyframes particle {
+	from {
+		transform: translate(-50%, -50%) rotate(var(--angle)) translateX(0) scale(1);
+		opacity: 1;
+	}
+	55% {
+		transform: translate(-50%, -50%) rotate(var(--angle))
+			translateX(calc(var(--distance) * 0.75)) scale(1);
+		opacity: 1;
+	}
+	to {
+		transform: translate(-50%, -50%) rotate(var(--angle))
+			translateX(var(--distance)) scale(0);
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.blob {
+		transition: none;
+	}
+}

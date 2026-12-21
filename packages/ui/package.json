@@ -5,7 +5,8 @@
 	"description": "Gooey ink React component library for Minotaur. Independent of the game engine.",
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./tokens.css": "./src/styles/tokens.css"
 	},
 	"scripts": {
 		"test": "vitest",

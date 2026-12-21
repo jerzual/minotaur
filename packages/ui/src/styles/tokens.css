@@ -1,0 +1,7 @@
+/* Design tokens of @minotaur/ui. Components fall back to these values when unset. */
+:root {
+	--ui-ink: black;
+	--ui-paper: white;
+	/* Reserved for health and danger. */
+	--ui-accent: #c8102e;
+}
