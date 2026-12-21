@@ -20,6 +20,17 @@ describe('Spinner', () => {
 		).toBe('40px');
 	});
 
+	it('draws three or four orbiting dots around a core', () => {
+		const { container } = render(<Spinner />);
+		const orbits = container.querySelectorAll('.orbit');
+		expect([3, 4]).toContain(orbits.length);
+		for (const orbit of orbits) {
+			const style = (orbit as HTMLElement).style;
+			expect(style.getPropertyValue('--squash')).not.toBe('');
+			expect(style.getPropertyValue('--tilt')).toMatch(/deg$/);
+		}
+	});
+
 	it('takes its size as a custom property', () => {
 		render(<Spinner size={64} />);
 		expect(

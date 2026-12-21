@@ -11,55 +11,71 @@
 	filter: url(#ui-goo);
 }
 
-.core,
-.dot {
+.core {
 	position: absolute;
 	top: 50%;
 	left: 50%;
-	border-radius: 50%;
-	background: var(--ui-ink, black);
-}
-
-.core {
 	width: calc(var(--ui-spinner-size) * 0.4);
 	height: calc(var(--ui-spinner-size) * 0.4);
+	border-radius: 50%;
+	background: var(--ui-ink, black);
 	transform: translate(-50%, -50%);
+	animation: swell 2.3s ease-in-out infinite alternate;
 }
 
-/* Dots orbit at different radii and speeds, so they keep merging with the core and each other. */
+/*
+ * Each orbit runs on a tilted ellipse: rotate by the tilt, squash, turn, move
+ * out by the radius, then undo the turn, the squash and the tilt. The dot is
+ * carried along the ellipse but keeps its round shape.
+ */
+.orbit {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: calc(var(--ui-spinner-size) * var(--size));
+	height: calc(var(--ui-spinner-size) * var(--size));
+	--distance: calc(var(--ui-spinner-size) * var(--radius));
+	animation: orbit var(--duration) linear var(--delay) infinite var(--direction);
+}
+
 .dot {
-	width: calc(var(--ui-spinner-size) * 0.26);
-	height: calc(var(--ui-spinner-size) * 0.26);
-	animation: orbit 1.4s linear infinite;
-
-	&:nth-child(2) {
-		--radius: calc(var(--ui-spinner-size) * 0.36);
-	}
-
-	&:nth-child(3) {
-		--radius: calc(var(--ui-spinner-size) * 0.3);
-		animation-duration: 1.9s;
-		animation-delay: -0.6s;
-	}
-
-	&:nth-child(4) {
-		--radius: calc(var(--ui-spinner-size) * 0.4);
-		animation-duration: 2.6s;
-		animation-direction: reverse;
-	}
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	background: var(--ui-ink, black);
+	animation: swell var(--pulse) ease-in-out var(--delay) infinite alternate;
 }
 
 @keyframes orbit {
 	from {
-		transform: translate(-50%, -50%) rotate(0deg) translateX(var(--radius));
+		transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1, var(--squash))
+			rotate(0deg) translateX(var(--distance)) rotate(0deg)
+			scale(1, var(--unsquash)) rotate(calc(-1 * var(--tilt)));
 	}
 	to {
-		transform: translate(-50%, -50%) rotate(360deg) translateX(var(--radius));
+		transform: translate(-50%, -50%) rotate(var(--tilt)) scale(1, var(--squash))
+			rotate(360deg) translateX(var(--distance)) rotate(-360deg)
+			scale(1, var(--unsquash)) rotate(calc(-1 * var(--tilt)));
+	}
+}
+
+@keyframes swell {
+	from {
+		scale: 0.85;
+	}
+	to {
+		scale: 1.1;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.orbit {
+		animation-duration: calc(var(--duration) * 4);
+	}
+
+	.core,
 	.dot {
-		animation-duration: 6s;
+		animation: none;
 	}
 }
