@@ -149,4 +149,18 @@ describe('Tooltip', () => {
 		expect(isOpen()).toBe(false);
 		expect(fireEvent.keyDown(button, { key: 'Escape' })).toBe(true);
 	});
+
+	it('hides when its content is emptied while showing', async () => {
+		const user = userEvent.setup();
+		const tip = (content: string) => (
+			<Tooltip content={content}>
+				<button aria-label="Menu">M</button>
+			</Tooltip>
+		);
+		const { rerender } = render(tip('Menu'));
+		await user.hover(screen.getByRole('button'));
+		expect(isOpen()).toBe(true);
+		rerender(tip(''));
+		expect(isOpen()).toBe(false);
+	});
 });

@@ -76,6 +76,13 @@ export function Tooltip({
 		hide();
 	};
 
+	// Emptied while showing (e.g. the menu toggle once the menu opens): hide.
+	useEffect(() => {
+		if (!content) hide();
+		// hide only reads refs.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [content]);
+
 	useEffect(() => {
 		if (controlledOpen === undefined) return;
 		if (controlledOpen && content) show();
