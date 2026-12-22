@@ -48,6 +48,8 @@ export const CloseIcon = icon('CloseIcon', <path d="M6 6l12 12M18 6L6 18" />);
 
 export const PlayIcon = icon('PlayIcon', <path d="M8 5.5v13l10-6.5z" />);
 
+export const PauseIcon = icon('PauseIcon', <path d="M9 6v12M15 6v12" />);
+
 export const MapIcon = icon(
 	'MapIcon',
 	<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20" />,

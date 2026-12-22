@@ -13,6 +13,7 @@ import {
 	KeyIcon,
 	MapIcon,
 	Menu,
+	PauseIcon,
 	PlayIcon,
 	Select,
 	Slider,
@@ -241,6 +242,7 @@ export function Components({ Section }: { Section: SectionComponent }) {
 						GearIcon,
 						InfoIcon,
 						PlayIcon,
+						PauseIcon,
 					].map((Icon) => (
 						<Icon
 							key={Icon.displayName}
