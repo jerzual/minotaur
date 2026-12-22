@@ -16,17 +16,22 @@
 	filter: url(#ui-goo);
 }
 
+/*
+ * Places come from top/left and margins, never from a transform: anchor
+ * positioning in Firefox ignores transforms, so a tooltip anchored to a
+ * transformed item would sit where the item would be without them.
+ */
 .toggle,
 .list li {
 	position: absolute;
 	top: 50%;
 	left: 50%;
+	margin: calc(var(--ui-menu-item) / -2);
 	pointer-events: auto;
 }
 
 .toggle {
 	display: flex;
-	transform: translate(-50%, -50%);
 }
 
 .list {
@@ -34,11 +39,24 @@
 	padding: 0;
 	list-style: none;
 
-	/* Open: turn to the item's angle, move out by the radius, turn back so the icon stays upright. */
+	/*
+	 * The item sits at its place on the circle. Its transform first goes back
+	 * to the centre (translate), then turns to the angle, moves out by the
+	 * radius and turns back so the icon stays upright: open, it cancels out.
+	 */
 	li {
+		--ui-menu-x: calc(cos(var(--angle)) * var(--ui-menu-radius));
+		--ui-menu-y: calc(sin(var(--angle)) * var(--ui-menu-radius));
+
+		top: calc(50% + var(--ui-menu-y));
+		left: calc(50% + var(--ui-menu-x));
 		display: flex;
-		transform: translate(-50%, -50%) rotate(var(--angle))
-			translateX(var(--ui-menu-radius)) rotate(calc(-1 * var(--angle)));
+		transform: translate(
+				calc(-1 * var(--ui-menu-x)),
+				calc(-1 * var(--ui-menu-y))
+			)
+			rotate(var(--angle)) translateX(var(--ui-menu-radius))
+			rotate(calc(-1 * var(--angle)));
 		transition:
 			transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1) calc(60ms * var(--i)),
 			display 0.45s allow-discrete calc(60ms * var(--i));
@@ -52,14 +70,19 @@
  */
 .menu:not(.open) li {
 	display: none;
-	transform: translate(-50%, -50%) rotate(calc(var(--angle) - 90deg))
-		translateX(0) rotate(calc(90deg - var(--angle)));
+	transform: translate(calc(-1 * var(--ui-menu-x)), calc(-1 * var(--ui-menu-y)))
+		rotate(calc(var(--angle) - 90deg)) translateX(0)
+		rotate(calc(90deg - var(--angle)));
 }
 
 @starting-style {
 	.open li {
-		transform: translate(-50%, -50%) rotate(calc(var(--angle) - 90deg))
-			translateX(0) rotate(calc(90deg - var(--angle)));
+		transform: translate(
+				calc(-1 * var(--ui-menu-x)),
+				calc(-1 * var(--ui-menu-y))
+			)
+			rotate(calc(var(--angle) - 90deg)) translateX(0)
+			rotate(calc(90deg - var(--angle)));
 	}
 }
 
