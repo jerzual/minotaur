@@ -1,0 +1,100 @@
+/*
+ * The native dialog box is reset to a transparent frame around the card, so
+ * clicks outside the card land on the ::backdrop (the dialog itself).
+ */
+.dialog {
+	--ui-dialog-gap: 24px;
+
+	box-sizing: border-box;
+	width: min(480px, calc(100vw - 2 * var(--ui-dialog-gap)));
+	max-width: none;
+	max-height: none;
+	margin: auto;
+	padding: 0;
+	overflow: visible;
+	border: 0;
+	background: transparent;
+	color: var(--ui-ink, black);
+	opacity: 0;
+	translate: 0 16px;
+	transition:
+		opacity 200ms ease-out,
+		translate 200ms ease-out,
+		overlay 200ms allow-discrete,
+		display 200ms allow-discrete;
+
+	&[open] {
+		opacity: 1;
+		translate: 0 0;
+
+		@starting-style {
+			opacity: 0;
+			translate: 0 16px;
+		}
+	}
+
+	/* Paper wash with an ink dot screen over the page. */
+	&::backdrop {
+		background-color: color-mix(
+			in srgb,
+			var(--ui-paper, white) 82%,
+			transparent
+		);
+		background-image: radial-gradient(
+			circle,
+			color-mix(in srgb, var(--ui-ink, black) 30%, transparent) 1px,
+			transparent 1.5px
+		);
+		background-size: 6px 6px;
+		opacity: 0;
+		transition:
+			opacity 200ms ease-out,
+			overlay 200ms allow-discrete,
+			display 200ms allow-discrete;
+	}
+
+	&[open]::backdrop {
+		opacity: 1;
+
+		@starting-style {
+			opacity: 0;
+		}
+	}
+}
+
+/*
+ * Positioned host of the ink layer (see Ink); the blob hides behind the card.
+ * The card does not scroll: ink layers of buttons inside reach past their
+ * boxes and would count as overflow. Put a scrolling region inside instead.
+ */
+.frame {
+	--ui-ink-spread: 64px;
+
+	position: relative;
+	isolation: isolate;
+}
+
+.title {
+	margin: 0;
+	padding-right: 32px;
+}
+
+/* Round ink button sitting on the card's top-right corner. */
+.close {
+	--ui-ink-radius: 50%;
+
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	translate: 35% -35%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dialog,
+	.dialog::backdrop {
+		transition: none;
+	}
+}

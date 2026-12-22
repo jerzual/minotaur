@@ -16,6 +16,8 @@ export { Card } from './card/Card';
 export type { CardProps } from './card/Card';
 export { Checkbox } from './checkbox/Checkbox';
 export type { CheckboxProps } from './checkbox/Checkbox';
+export { Dialog } from './dialog/Dialog';
+export type { DialogProps } from './dialog/Dialog';
 export { FormField, Input, Select, Textarea } from './form-field/FormField';
 export type { FormFieldProps } from './form-field/FormField';
 export { Menu } from './menu/Menu';

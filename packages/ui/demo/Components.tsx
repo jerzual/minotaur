@@ -4,6 +4,7 @@ import {
 	Button,
 	Card,
 	Checkbox,
+	Dialog,
 	FormField,
 	GearIcon,
 	HeartIcon,
@@ -36,6 +37,9 @@ type SectionComponent = ComponentType<{ title: string; children: ReactNode }>;
 export function Components({ Section }: { Section: SectionComponent }) {
 	const [seed, setSeed] = useState('ABCD12!');
 	const [volume, setVolume] = useState(60);
+	const [dialog, setDialog] = useState<'pause' | 'locked' | null>(null);
+	const [targeted, setTargeted] = useState(false);
+	const close = () => setDialog(null);
 	const seedError = /^[A-Za-z0-9]{8}$/.test(seed)
 		? undefined
 		: 'Exactly 8 letters or digits';
@@ -172,6 +176,46 @@ export function Components({ Section }: { Section: SectionComponent }) {
 						Target the door
 					</Switch>
 				</div>
+			</Section>
+
+			<Section title="Dialog">
+				<div className={styles.row}>
+					<Button onClick={() => setDialog('pause')}>Pause</Button>
+					<Button onClick={() => setDialog('locked')}>Not dismissible</Button>
+				</div>
+				<Dialog
+					open={dialog === 'pause'}
+					onClose={close}
+					title="Paused"
+					actions={
+						<>
+							<Button onClick={close}>Resume</Button>
+							<Tooltip content="Back to the title screen">
+								<Button onClick={close}>Quit</Button>
+							</Tooltip>
+						</>
+					}
+				>
+					<p>
+						The minotaur waits. Escape, the corner button or the overlay close
+						it.
+					</p>
+					<Slider
+						value={volume}
+						onChange={(event) => setVolume(Number(event.currentTarget.value))}
+					>
+						{`Volume: ${volume}%`}
+					</Slider>
+				</Dialog>
+				<Dialog
+					open={dialog === 'locked'}
+					onClose={close}
+					title="Generating"
+					dismissible={false}
+					actions={<Button onClick={close}>Done</Button>}
+				>
+					<Spinner label="Generating dungeon" />
+				</Dialog>
 			</Section>
 
 			<Section title="Menu">
