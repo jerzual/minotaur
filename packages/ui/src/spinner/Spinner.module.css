@@ -79,3 +79,13 @@
 		animation: none;
 	}
 }
+
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .orbit {
+	animation-duration: calc(var(--duration) * 4);
+}
+
+:root[data-ui-reduced-motion] .core,
+:root[data-ui-reduced-motion] .dot {
+	animation: none;
+}

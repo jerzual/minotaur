@@ -98,3 +98,9 @@
 		transition: none;
 	}
 }
+
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .dialog,
+:root[data-ui-reduced-motion] .dialog::backdrop {
+	transition: none;
+}

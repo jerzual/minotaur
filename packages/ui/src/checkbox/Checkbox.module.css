@@ -86,3 +86,9 @@
 		transition: none;
 	}
 }
+
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .fill,
+:root[data-ui-reduced-motion] .mark {
+	transition: none;
+}

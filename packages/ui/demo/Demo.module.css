@@ -219,6 +219,11 @@
 	}
 }
 
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .merge span {
+	animation: none;
+}
+
 /* Components */
 
 .card {

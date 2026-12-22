@@ -191,3 +191,8 @@
 		animation-duration: 1ms;
 	}
 }
+
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .tooltip:popover-open {
+	animation-duration: 1ms;
+}

@@ -111,3 +111,13 @@
 		transition: none;
 	}
 }
+
+/* Same, when the app turns motion off (REDUCED_MOTION_ATTRIBUTE). */
+:root[data-ui-reduced-motion] .track,
+:root[data-ui-reduced-motion] .track .flood,
+:root[data-ui-reduced-motion] .track .knob,
+:root[data-ui-reduced-motion] .track:has(.input:checked),
+:root[data-ui-reduced-motion] .track:has(.input:checked) .flood,
+:root[data-ui-reduced-motion] .track:has(.input:checked) .knob {
+	transition: none;
+}

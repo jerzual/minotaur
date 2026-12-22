@@ -2,6 +2,8 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
 import {
 	Ink,
 	InkFilters,
+	setReducedMotion,
+	Switch,
 	useReducedMotion,
 	type InkHandle,
 	type InkOrigin,
@@ -27,6 +29,11 @@ export function Demo() {
 					Reduced motion: <strong>{reducedMotion ? 'on' : 'off'}</strong>
 					{reducedMotion && ' (no particles)'}
 				</p>
+				<Switch
+					onChange={(event) => setReducedMotion(event.currentTarget.checked)}
+				>
+					Reduce motion in the app (root attribute)
+				</Switch>
 			</header>
 
 			<Section title="Tokens">
