@@ -1,9 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setReducedMotion } from '../ink/reducedMotion';
 import { particles } from '../../test/ink';
-import { Dialog, type DialogProps } from './Dialog';
+import { Dialog, DIALOG_EXIT_MS, type DialogProps } from './Dialog';
 
 const dialog = () =>
 	screen.getByRole('dialog', { hidden: true }) as HTMLDialogElement;
@@ -27,6 +34,62 @@ function Harness(props: Partial<DialogProps>) {
 }
 
 describe('Dialog', () => {
+	afterEach(() => {
+		setReducedMotion(false);
+		vi.useRealTimers();
+	});
+
+	describe('closing', () => {
+		const pauseAndResume = () => {
+			vi.useFakeTimers();
+			render(<Harness />);
+			fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+			fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+		};
+
+		it('fades out while still open, then closes', () => {
+			pauseAndResume();
+			expect(dialog().open).toBe(true);
+			expect(dialog().dataset.closing).toBe('');
+			act(() => vi.advanceTimersByTime(DIALOG_EXIT_MS));
+			expect(dialog().open).toBe(false);
+			expect(dialog().dataset.closing).toBeUndefined();
+		});
+
+		it('ignores Escape and the overlay while fading out', () => {
+			const onClose = vi.fn();
+			vi.useFakeTimers();
+			const { rerender } = render(
+				<Dialog open onClose={onClose} title="Options">
+					<p>Settings</p>
+				</Dialog>,
+			);
+			rerender(
+				<Dialog open={false} onClose={onClose} title="Options">
+					<p>Settings</p>
+				</Dialog>,
+			);
+			fireEvent(dialog(), new Event('cancel', { cancelable: true }));
+			fireEvent.pointerDown(dialog());
+			fireEvent.click(dialog());
+			expect(onClose).not.toHaveBeenCalled();
+		});
+
+		it('takes the dialog back when reopened during the fade-out', () => {
+			pauseAndResume();
+			fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+			act(() => vi.advanceTimersByTime(DIALOG_EXIT_MS * 2));
+			expect(dialog().open).toBe(true);
+			expect(dialog().dataset.closing).toBeUndefined();
+		});
+
+		it('closes at once under reduced motion', () => {
+			setReducedMotion(true);
+			pauseAndResume();
+			expect(dialog().open).toBe(false);
+		});
+	});
+
 	it('is closed until opened, then labelled by its title', async () => {
 		const user = userEvent.setup();
 		render(<Harness />);
@@ -47,7 +110,7 @@ describe('Dialog', () => {
 		const pause = screen.getByRole('button', { name: 'Pause' });
 		await user.click(pause);
 		await user.click(screen.getByRole('button', { name: 'Resume' }));
-		expect(dialog().open).toBe(false);
+		await waitFor(() => expect(dialog().open).toBe(false));
 		expect(document.activeElement).toBe(pause);
 	});
 

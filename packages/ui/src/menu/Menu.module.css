@@ -59,7 +59,7 @@
 			rotate(calc(-1 * var(--angle)));
 		transition:
 			transform 0.45s cubic-bezier(0.3, 1.25, 0.5, 1) calc(60ms * var(--i)),
-			display 0.45s allow-discrete calc(60ms * var(--i));
+			visibility 0.45s calc(60ms * var(--i));
 	}
 }
 
@@ -67,23 +67,15 @@
  * Closed: tucked under the toggle, a quarter turn back. The same function list
  * as the open transform, so each part interpolates on its own: the item
  * spirals between the two, merging with the toggle near the centre.
+ * Hidden with visibility, not display: a visibility transition stays visible
+ * until it ends in every browser, so the items spiral back in before they go
+ * (Firefox does not transition display).
  */
 .menu:not(.open) li {
-	display: none;
+	visibility: hidden;
 	transform: translate(calc(-1 * var(--ui-menu-x)), calc(-1 * var(--ui-menu-y)))
 		rotate(calc(var(--angle) - 90deg)) translateX(0)
 		rotate(calc(90deg - var(--angle)));
-}
-
-@starting-style {
-	.open li {
-		transform: translate(
-				calc(-1 * var(--ui-menu-x)),
-				calc(-1 * var(--ui-menu-y))
-			)
-			rotate(calc(var(--angle) - 90deg)) translateX(0)
-			rotate(calc(90deg - var(--angle)));
-	}
 }
 
 .item {
