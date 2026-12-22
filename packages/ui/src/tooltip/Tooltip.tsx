@@ -1,4 +1,5 @@
 import {
+	useEffect,
 	useId,
 	useRef,
 	type AnimationEvent,
@@ -20,6 +21,12 @@ export interface TooltipProps {
 	content: ReactNode;
 	/** Preferred side (default `above`); flips to the opposite side when there is no room. */
 	position?: TooltipPosition;
+	/**
+	 * Controlled opening: when set, the tooltip shows exactly when `open` is
+	 * true (and `content` is not empty), and hover, focus and Escape no longer
+	 * toggle it. Leave it undefined for the usual hover and focus behaviour.
+	 */
+	open?: boolean;
 	/** The element the tooltip describes. */
 	children: ReactNode;
 }
@@ -35,12 +42,15 @@ export interface TooltipProps {
  *
  * @example
  * <Tooltip content="Inventory"><Button aria-label="Inventory"><BagIcon /></Button></Tooltip>
+ * <Tooltip content="Locked door" open={doorTargeted}>…</Tooltip>
  */
 export function Tooltip({
 	content,
 	position = 'above',
+	open: controlledOpen,
 	children,
 }: TooltipProps) {
+	const controlled = controlledOpen !== undefined;
 	const anchor = `--ui-tooltip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 	const trigger = useRef<HTMLSpanElement>(null);
 	const popover = useRef<HTMLSpanElement>(null);
@@ -59,9 +69,20 @@ export function Tooltip({
 		popover.current.hidePopover();
 		open.current = false;
 	};
+	// An open tooltip takes the Escape for itself, so a dialog around it stays open.
 	const hideOnEscape = (event: KeyboardEvent) => {
-		if (event.key === 'Escape') hide();
+		if (event.key !== 'Escape' || !open.current) return;
+		event.preventDefault();
+		hide();
 	};
+
+	useEffect(() => {
+		if (controlledOpen === undefined) return;
+		if (controlledOpen && content) show();
+		else hide();
+		// show/hide only read refs and the props listed here.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [controlledOpen, content, position]);
 	// Particle animations bubble up here too: only react to the fade-in.
 	const burstAfterFadeIn = (event: AnimationEvent) => {
 		if (event.target === event.currentTarget) ink.current?.burst(ENTER_BURST);
@@ -72,11 +93,11 @@ export function Tooltip({
 			ref={trigger}
 			className={styles.anchor}
 			style={{ anchorName: anchor } as CSSProperties}
-			onPointerEnter={show}
-			onPointerLeave={hide}
-			onFocus={show}
-			onBlur={hide}
-			onKeyDown={hideOnEscape}
+			onPointerEnter={controlled ? undefined : show}
+			onPointerLeave={controlled ? undefined : hide}
+			onFocus={controlled ? undefined : show}
+			onBlur={controlled ? undefined : hide}
+			onKeyDown={controlled ? undefined : hideOnEscape}
 		>
 			{children}
 			<span

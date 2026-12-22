@@ -156,6 +156,22 @@ export function Components({ Section }: { Section: SectionComponent }) {
 						</Tooltip>
 					))}
 				</div>
+				<p className={styles.note}>
+					Controlled: the switch decides, hover and focus do nothing.
+				</p>
+				<div className={styles.row}>
+					<Tooltip content="Locked door" open={targeted}>
+						<Button aria-label="Door">
+							<KeyIcon />
+						</Button>
+					</Tooltip>
+					<Switch
+						checked={targeted}
+						onChange={(event) => setTargeted(event.currentTarget.checked)}
+					>
+						Target the door
+					</Switch>
+				</div>
 			</Section>
 
 			<Section title="Menu">
