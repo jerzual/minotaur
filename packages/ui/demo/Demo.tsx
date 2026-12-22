@@ -43,7 +43,7 @@ export function Demo() {
 					<Swatch name="--ui-accent" />
 				</div>
 				<div className={styles.type}>
-					<h2>Display: Montserrat 300</h2>
+					<h2>Display: Montserrat 900</h2>
 					<p>Body: Roboto 400, uppercase, 0.25em tracking</p>
 				</div>
 			</Section>
