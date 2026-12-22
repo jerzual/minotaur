@@ -3,7 +3,8 @@
 Goal: render seeded, procedurally generated roguelike levels as **isometric ink-pen dioramas**:
 black linework, stippling, grey wash on white paper, with red as the only accent.
 
-Follow-up: [UI_PLAN.md](UI_PLAN.md) restyles the interface to match, once this plan is done.
+Related: [UI_PLAN.md](UI_PLAN.md) builds the interface as a separate component library that does not depend on this pipeline.
+Next: [GAMEPLAY_PLAN.md](GAMEPLAY_PLAN.md) starts once this plan is done.
 
 Stack decisions:
 
@@ -40,8 +41,8 @@ Stack decisions:
 - Ink composite (`render/pipeline/inkPipeline.ts`): edges, silhouette, wobble, stipple, wash and paper (Milestone B).
   leva `ink.*` tunes it live; `render.view` shows a single channel (tone, ink, edges, stipple, normal, id),
   `render.zoom` inspects close up. Stipple uses blue noise generated in code (`render/textures/blueNoise.ts`).
-- Seed form (`ui/SeedForm.tsx`) and 2D debug maps per level (`ui/DebugMap.tsx` wrapping `world/Renderer.ts`);
-  clicking a map shows that level in 3D. A dungeon is generated on load.
+- Game screens (`src/screens/`, see UI_PLAN) pick the seed; dev-only 2D debug maps per level (`ui/DebugMap.tsx`
+  wrapping `world/Renderer.ts`); clicking a map shows that level in 3D. A dungeon is generated on load.
 - Generator (`world/LevelBuilder.ts`): hand-authored room templates in any of 8 orientations, placed with the seeded RNG,
   connected by a minimum spanning tree plus random loops, flat A* corridors kept one tile away from room walls.
 - Level model: row-major `Tile[]` of plain data (`kind`, `height`, `facing`, `props`, `roomId`), see `model/Tile.ts`.
