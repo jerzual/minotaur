@@ -64,6 +64,8 @@ export function Menu({
 
 	const closeOnEscape = (event: KeyboardEvent) => {
 		if (event.key === 'Escape' && open) {
+			// handled: the app shouldn't also act on this Escape (e.g. pause)
+			event.preventDefault();
 			setOpen(false);
 			toggle.current?.focus();
 		}

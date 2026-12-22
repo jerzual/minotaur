@@ -71,4 +71,18 @@ describe('Menu', () => {
 		expect(toggle().getAttribute('aria-expanded')).toBe('false');
 		expect(document.activeElement).toBe(toggle());
 	});
+
+	it('keeps Escape to itself only while open', async () => {
+		const user = userEvent.setup();
+		const seen: boolean[] = [];
+		const listener = (event: KeyboardEvent) =>
+			seen.push(event.defaultPrevented);
+		window.addEventListener('keydown', listener);
+		render(<Menu items={items()} defaultOpen />);
+		screen.getByRole('button', { name: 'Map' }).focus();
+		await user.keyboard('{Escape}');
+		await user.keyboard('{Escape}');
+		window.removeEventListener('keydown', listener);
+		expect(seen).toEqual([true, false]);
+	});
 });
