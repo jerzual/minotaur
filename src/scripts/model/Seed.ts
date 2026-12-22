@@ -2,6 +2,7 @@ import RNG from '../utils/rng';
 
 export const SEED_LENGTH = 8;
 export const SEED_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
+const SEED_PATTERN = new RegExp(`^[${SEED_CHARS}]{${SEED_LENGTH}}$`);
 
 /**
  * Encapsulate a seed string and a RandomNumberGenerator
@@ -28,14 +29,17 @@ export class Seed {
 		return randomSeed;
 	}
 
-	static dailyString() {
-		let today = new Date();
-		let isoString = today.toISOString().replace(/-/, '').replace(/-/, '');
-		let string =
-			isoString.substring(0, 3) +
-			isoString.substring(5, 6) +
-			isoString.substring(7, 8);
-		return new Seed({ string });
+	/**
+	 * Seed of the day: the UTC date as `YYYYMMDD`, so every player gets the same
+	 * dungeon on the same day.
+	 */
+	static dailyString(date: Date = new Date()): string {
+		return date.toISOString().slice(0, 10).replaceAll('-', '');
+	}
+
+	/** Whether `value` is a usable seed: exactly 8 of `SEED_CHARS`. */
+	static isValid(value: string): boolean {
+		return SEED_PATTERN.test(value);
 	}
 
 	static seededRandomString(rng: { random: () => number }) {

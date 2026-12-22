@@ -1,0 +1,23 @@
+/* Centred over the scene, which keeps rendering behind. */
+.screen {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 24px;
+}
+
+.form {
+	width: min(520px, 100%);
+}
+
+.title {
+	font-size: clamp(2rem, 8vw, 3rem);
+}
+
+.seedButtons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 16px;
+}

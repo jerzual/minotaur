@@ -10,8 +10,14 @@ export default defineConfig({
 				extends: true,
 				test: {
 					name: 'game',
-					include: ['src/**/*.spec.ts'],
-					environment: 'node',
+					include: ['src/**/*.spec.{ts,tsx}'],
+					environment: 'jsdom',
+					setupFiles: ['./test/setup.ts'],
+					// Process CSS modules so class names exist in tests (unhashed, for readable selectors).
+					css: {
+						include: /\.module\.css$/,
+						modules: { classNameStrategy: 'non-scoped' },
+					},
 				},
 			},
 			'packages/*',

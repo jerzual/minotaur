@@ -1,0 +1,13 @@
+/*
+ * The menu is a square with the toggle in its centre; shift it so the toggle's
+ * centre sits 48px from the top-left corner. Items fan out over a quarter circle.
+ */
+.menu {
+	--corner-offset: calc(
+		48px - var(--ui-menu-radius) - var(--ui-menu-item) / 2 - var(--ui-menu-room)
+	);
+
+	position: fixed;
+	top: var(--corner-offset);
+	left: var(--corner-offset);
+}

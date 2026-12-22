@@ -18,9 +18,22 @@ describe('model/Seed', () => {
 			const result = Seed.seededRandomString(Math);
 			expect(result).toBeInstanceOf(Seed);
 		});
-		it('dailyString', () => {
-			const result = Seed.dailyString();
-			expect(result).toBeDefined();
+		it('dailyString is the UTC date as YYYYMMDD', () => {
+			expect(Seed.dailyString(new Date('2026-12-22T23:30:00Z'))).toBe(
+				'20261222',
+			);
+		});
+		it('dailyString is a valid seed', () => {
+			expect(Seed.isValid(Seed.dailyString())).toBe(true);
+		});
+		it('isValid accepts 8 uppercase letters or digits only', () => {
+			expect(Seed.isValid('ABCD1234')).toBe(true);
+			expect(Seed.isValid(Seed.randomString())).toBe(true);
+			expect(Seed.isValid('abcd1234')).toBe(false);
+			expect(Seed.isValid('ABCD123')).toBe(false);
+			expect(Seed.isValid('ABCD12345')).toBe(false);
+			expect(Seed.isValid('ABCD-234')).toBe(false);
+			expect(Seed.isValid('')).toBe(false);
 		});
 	});
 });

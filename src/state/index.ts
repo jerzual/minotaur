@@ -1,8 +1,11 @@
 export {
 	createGameStore,
 	gameStore,
+	GameStoreProvider,
 	SETTINGS_STORAGE_KEY,
 	useGame,
+	useGameStore,
+	type DialogName,
 	type GameActions,
 	type GameState,
 	type GameStore,
@@ -19,3 +22,4 @@ export {
 	type KeyBindings,
 	type Settings,
 } from './settings';
+export { readSeed, SEED_PARAM, syncSeedToUrl, withSeed } from './urlSeed';

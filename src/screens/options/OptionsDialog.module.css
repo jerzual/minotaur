@@ -1,0 +1,29 @@
+.options {
+	display: grid;
+	gap: 20px;
+}
+
+.heading {
+	margin-bottom: 12px;
+	font-size: 1rem;
+}
+
+.bindings {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+	}
+}
+
+.note {
+	margin: 0;
+	font-size: 0.75rem;
+}

@@ -52,25 +52,45 @@ describe('game store', () => {
 
 		it('pauses only while playing', () => {
 			const store = createGameStore(memoryStorage());
-			store.getState().setPaused(true);
-			expect(store.getState().paused).toBe(false);
+			store.getState().pause();
+			expect(store.getState()).toMatchObject({ paused: false, dialogs: [] });
 
 			store.getState().startRun();
-			store.getState().setPaused(true);
-			expect(store.getState().paused).toBe(true);
-			store.getState().setPaused(false);
-			expect(store.getState().paused).toBe(false);
+			store.getState().pause();
+			expect(store.getState()).toMatchObject({
+				paused: true,
+				dialogs: ['pause'],
+			});
+			store.getState().resume();
+			expect(store.getState()).toMatchObject({ paused: false, dialogs: [] });
+		});
+
+		it('does not pause over an open dialog', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().startRun();
+			store.getState().openDialog('options');
+			store.getState().pause();
+			expect(store.getState().dialogs).toEqual(['options']);
 		});
 
 		it('quits to the title screen and clears the pause', () => {
 			const store = createGameStore(memoryStorage());
 			store.getState().startRun();
-			store.getState().setPaused(true);
+			store.getState().pause();
+			store.getState().openDialog('options');
 			store.getState().quitToTitle();
 			expect(store.getState()).toMatchObject({
 				screen: 'title',
 				paused: false,
+				dialogs: [],
 			});
+		});
+
+		it('starts a run with no dialog open', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().openDialog('credits');
+			store.getState().startRun();
+			expect(store.getState()).toMatchObject({ paused: false, dialogs: [] });
 		});
 
 		it('keeps the seed when going back to the title screen', () => {
@@ -78,6 +98,56 @@ describe('game store', () => {
 			store.getState().startRun('CCCCCCCC');
 			store.getState().quitToTitle();
 			expect(store.getState().seed).toBe('CCCCCCCC');
+		});
+	});
+
+	describe('dialogs', () => {
+		it('stacks dialogs and closes the top one', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().startRun();
+			store.getState().pause();
+			store.getState().openDialog('options');
+			expect(store.getState().dialogs).toEqual(['pause', 'options']);
+
+			store.getState().closeDialog();
+			expect(store.getState()).toMatchObject({
+				dialogs: ['pause'],
+				paused: true,
+			});
+			store.getState().closeDialog();
+			expect(store.getState()).toMatchObject({ dialogs: [], paused: false });
+		});
+
+		it('moves an open dialog to the top instead of opening it twice', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().openDialog('options');
+			store.getState().openDialog('credits');
+			store.getState().openDialog('options');
+			expect(store.getState().dialogs).toEqual(['credits', 'options']);
+		});
+
+		it('pauses a run while any dialog is open', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().startRun();
+			store.getState().openDialog('credits');
+			expect(store.getState().paused).toBe(true);
+			store.getState().closeDialog();
+			expect(store.getState().paused).toBe(false);
+		});
+
+		it('never pauses on the title screen', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().openDialog('options');
+			expect(store.getState()).toMatchObject({
+				dialogs: ['options'],
+				paused: false,
+			});
+		});
+
+		it('closing with nothing open does nothing', () => {
+			const store = createGameStore(memoryStorage());
+			store.getState().closeDialog();
+			expect(store.getState().dialogs).toEqual([]);
 		});
 	});
 
@@ -113,6 +183,7 @@ describe('game store', () => {
 			const { data, storage } = memoryStorage();
 			const store = createGameStore({ storage });
 			store.getState().startRun('DDDDDDDD');
+			store.getState().pause();
 			store.getState().updateSettings({ volume: 0.5 });
 
 			const persisted = JSON.parse(data.get(SETTINGS_STORAGE_KEY) ?? '{}');
