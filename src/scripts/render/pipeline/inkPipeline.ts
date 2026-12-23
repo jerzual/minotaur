@@ -48,14 +48,13 @@ import { blueNoise } from '../textures/blueNoise';
  */
 
 /** display-space (sRGB) values, not linear */
-const PAPER = vec3(0xf4 / 255, 0xf1 / 255, 0xea / 255);
+const PAPER = vec3(1);
 const INK = vec3(0.08, 0.08, 0.09);
 const RED = vec3(0.75, 0.1, 0.08);
 const BLUE_NOISE_SIZE = 64;
 /** world-space depth jump that draws an interior line */
 const DEPTH_BREAK = 0.25;
 const NORMAL_BREAK = 0.85;
-const GRID_SPACING = 28;
 
 export const DEBUG_VIEWS = [
 	'final',
@@ -142,7 +141,7 @@ export function createInkPipeline(
 	const u = {
 		view: uniform(0),
 		pixelRatio: uniform(1),
-		/** world origin projected on screen, in device pixels: anchors stipple, wobble and grid to the world */
+		/** world origin projected on screen, in device pixels: anchors stipple and wobble to the world */
 		origin: uniform(new Vector2()),
 		/** DEPTH_BREAK in depth-buffer units (orthographic depth is linear) */
 		depthBreak: uniform(0.001),
@@ -247,18 +246,16 @@ export function createInkPipeline(
 		float(1),
 	);
 
-	// 6. paper: dot grid on the background, grain everywhere
-	const gridCell = fract(sheet.div(GRID_SPACING)).sub(0.5).mul(GRID_SPACING);
-	const gridDot = select(
-		inside.not().and(length(gridCell).lessThan(1)),
-		float(0.85),
+	// 6. paper: pure white background, grain on the surfaces only
+	const grain = select(
+		inside,
+		hash(screenCoordinate.x.add(screenCoordinate.y.mul(8192)))
+			.sub(0.5)
+			.mul(0.04)
+			.add(1),
 		float(1),
 	);
-	const grain = hash(screenCoordinate.x.add(screenCoordinate.y.mul(8192)))
-		.sub(0.5)
-		.mul(0.04)
-		.add(1);
-	const paper = PAPER.mul(grey).mul(gridDot).mul(grain);
+	const paper = PAPER.mul(grey).mul(grain);
 
 	const inkAmount = max(
 		max(ink.mul(select(inside, float(1), float(0))), edges),

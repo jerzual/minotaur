@@ -28,7 +28,7 @@ Stack decisions:
 | Stippling, denser in shadow                                   | Blue-noise threshold driven by tone, anchored to the world                  |
 | Grey wash: 3–4 flat values, darker corners                    | Quantized light × baked vertex AO × low-frequency blotch noise              |
 | Several heights: stairs, pits, bridges, pillars               | **Generator needs elevation** (Phase 1)                                     |
-| Paper with dot grid                                           | Background node in the composite                                            |
+| White paper                                                   | Background node in the composite                                            |
 | Red accent only (README rule)                                 | Separate accent channel in the MRT, left untouched by the grey wash         |
 
 ## 2. Current state (gap analysis)
@@ -158,7 +158,7 @@ stipple, wobble and grid to the world.
    The 64×64 void-and-cluster texture is generated once at startup (~90 ms).
    Cheap and stable because the camera is orthographic; rotation only happens in 90° steps (Phase 6).
 5. **Wash**: `mix(1, tone, wash)` × low-frequency blotches, darker where the tone jumps (marker pooling).
-6. **Paper**: off-white, dot grid on the background, per-pixel grain.
+6. **Paper**: pure white background, per-pixel grain on the surfaces only.
    `final = mix(mix(paper × wash, ink, inkAmount), red, accent)`, inkAmount being the max of the ink mask, edges,
    silhouette and stipple. Output skips the sRGB transform: every channel is already in display space.
 
