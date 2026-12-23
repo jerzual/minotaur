@@ -22,26 +22,31 @@
 	}
 }
 
+/*
+ * span-all, not center: a fallback region only as wide as the trigger rejects
+ * a wider tooltip, so it would never flip (e.g. a trigger in a corner).
+ * The tooltip still centres on the trigger (anchor-center).
+ */
 .right {
-	position-area: center right;
+	position-area: span-all right;
 	margin-left: 14px;
 	position-try-fallbacks: flip-inline;
 }
 
 .left {
-	position-area: center left;
+	position-area: span-all left;
 	margin-right: 14px;
 	position-try-fallbacks: flip-inline;
 }
 
 .above {
-	position-area: top center;
+	position-area: top span-all;
 	margin-bottom: 14px;
 	position-try-fallbacks: flip-block;
 }
 
 .below {
-	position-area: bottom center;
+	position-area: bottom span-all;
 	margin-top: 14px;
 	position-try-fallbacks: flip-block;
 }
